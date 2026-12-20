@@ -1,3 +1,4 @@
+import {projectBrowser} from './project-browser.mjs'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -23,6 +24,7 @@ try{
  await page.waitForTimeout(600)
  assert.equal(await page.locator('header').evaluate(el=>Array.from(el.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())),false)
  await page.screenshot({path:'dist/preview.png'})
+ await projectBrowser(page)
  await page.click('#dmoTab')
  await page.click('#environment')
  assert.match(await page.innerText('#labDetails'),/Configurar laboratorio/)

@@ -7,7 +7,7 @@
 <header>
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#60ecd0" stroke-width="2.8" stroke-linejoin="round"><path d="M4 10 17 3l14 8-13 8-7-4 13-8M4 10v15l14 8V19M31 11v14l-7 4v-9M11 15v7l7 4"/></svg>DMO <b>Bridge</b></div>
  <div class="crumb"><i data-lucide="folder-open"></i><span id="source">Ejemplos</span><i data-lucide="chevron-right"></i><strong id="filename">Baliza.glb</strong></div>
- <div class="actions"><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
+ <div class="actions"><button id="projects" title="Verificar y comparar proyectos" aria-label="Proyectos" aria-haspopup="dialog"><i data-lucide="folders"></i>Proyectos</button><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
  <input id="reviewFile" type="file" accept=".json,application/json" hidden>
  <input id="file" type="file" accept=".glb" hidden>
 </header>
@@ -47,7 +47,31 @@
 </section>
 <aside class="right"><nav><button id="propsTab" class="on">Inspector</button><button id="checkTab">Diagnóstico <span id="issuecount"></span></button></nav><div id="properties" class="scroll"></div></aside>
 </main>
-<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.13.0</span></footer>
+<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.14.0</span></footer>
+<dialog id="projectsDialog" aria-labelledby="projectsTitle">
+ <form method="dialog"><strong id="projectsTitle">Revisar proyectos</strong><button aria-label="Cerrar"><i data-lucide="x"></i></button></form>
+ <div class="projectBody">
+  <div class="projectTools">
+   <button id="openProject" class="primary" autofocus><i data-lucide="folder-open"></i>Abrir carpeta</button>
+   <button id="compareProject" hidden><i data-lucide="git-compare"></i>Comparar con otra</button>
+   <button id="saveAudit" hidden><i data-lucide="download"></i>Exportar JSON</button>
+  </div>
+  <input id="folderA" type="file" webkitdirectory multiple hidden><input id="folderB" type="file" webkitdirectory multiple hidden>
+  <p id="projectNotice" role="status">Elegí una carpeta Proyecto-… con su Proyecto.json. La revisión se hace en este navegador y deja los archivos intactos.</p>
+  <div id="projectResults" hidden>
+   <strong id="projectHeading"></strong>
+   <p id="projectSummary"></p><p id="projectWarning" hidden></p>
+   <div class="projectTools">
+    <select id="projectView" aria-label="Vista de revisión"><option value="first">Proyecto A</option><option value="second">Proyecto B</option><option value="diff">Comparación A → B</option></select>
+    <input id="fileQuery" type="search" placeholder="Buscar archivo…" aria-label="Buscar archivo">
+    <label><input id="onlyIssues" type="checkbox"> Solo diferencias</label>
+   </div>
+   <div class="fileList"><table><thead><tr><th>Archivo</th><th>Estado</th><th>SHA-256</th></tr></thead><tbody id="projectRows"></tbody></table>
+    <p id="noRows" hidden>Sin archivos para este filtro.</p>
+   </div>
+  </div>
+ </div>
+</dialog>
 <dialog id="labDialog" aria-labelledby="labTitle">
  <form method="dialog"><strong id="labTitle">Laboratorio v487</strong><button aria-label="Cerrar" autofocus><i data-lucide="x"></i></button></form>
  <div id="labDetails"></div>

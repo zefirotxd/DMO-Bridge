@@ -1,4 +1,4 @@
-# Guía de uso de DMO Bridge 0.12
+# Guía de uso de DMO Bridge 0.14
 
 [Inicio](../README.md) · [Instalación](INSTALACION.md) · [Arquitectura](ARQUITECTURA.md)
 
@@ -21,6 +21,15 @@ Usá clic izquierdo y arrastre para orbitar, rueda para acercar y botón derecho
 5. Usá **Informe** para guardar la revisión. Volvé a abrir la misma escena y acción y elegí **Diagnóstico → Abrir informe JSON**. La escena debe coincidir byte por byte con el GLB o la previsualización nativa original. Se restauran posición, límites, fps, velocidad y repetición en pausa. La cámara y la selección de mallas quedan como están. Los informes antiguos sin revisión y los archivos de más de 16 MB no se pueden restaurar.
 
 Los atajos de letras y flechas se usan fuera de campos de texto y selectores. La revisión no escribe cambios en las animaciones originales.
+
+## Verificar y comparar proyectos
+
+1. Abrí **Proyectos → Abrir carpeta** y seleccioná una carpeta individual `Proyecto-…` con su `Proyecto.json`. El navegador pide permiso para leer la carpeta. Los archivos se procesan localmente, sin enviarlos al servidor.
+2. Revisá las filas. **Coincide** indica igualdad de tamaño y SHA-256 con el manifiesto. Los archivos extra se enumeran sin leer su contenido. Si falla la lectura o el tamaño difiere, no se calcula el hash. Las texturas pendientes declaradas en el manifiesto se muestran por separado.
+3. Usá **Comparar con otra** para elegir una segunda carpeta del mismo actor. Cambiá entre A, B y la comparación para distinguir una modificación entre versiones de una discrepancia con un manifiesto. Una fila **Sin verificar** carece de una huella calculada en al menos un lado necesario.
+4. Filtrá por nombre o elegí **Solo diferencias**. **Exportar JSON** guarda todas las filas, incluidas las ocultas, con nombres y huellas completas. Guardá el informe fuera del proyecto para que no figure como archivo extra. Volvé a seleccionar la carpeta si cambió en disco.
+
+Límites por proyecto de esta versión: carpeta plana, 4096 archivos contando el manifiesto, manifiesto de hasta 2 MB, 128 MB por recurso declarado y 1 GB declarado en total. El manifiesto debe declarar NIF, KF y exactamente un KFM. La revisión comprueba coherencia con el manifiesto local. Si alguien reemplaza tanto los archivos como el manifiesto, la revisión no demuestra autenticidad. Tampoco carga el proyecto en el SDK ni valida su comportamiento en el cliente.
 
 ## Crear un proyecto de personaje y editar varias transiciones
 

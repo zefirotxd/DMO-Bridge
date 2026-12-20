@@ -1,3 +1,4 @@
+import './projects.js'
 import * as T from 'three'
 import {decode} from './textures.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -641,6 +642,7 @@ $('sceneTab').onclick=()=>tab(false);$('dmoTab').onclick=()=>tab(true)
 $('query').oninput=$('group').onchange=()=>{filterLimit=100;renderTree();$('tree').scrollTop=0}
 $('propsTab').onclick=()=>{checking=false;renderProps()};$('checkTab').onclick=()=>{checking=true;renderProps()}
 window.onkeydown=e=>{
+ if(document.querySelector('dialog[open]'))return
  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(k===' '){e.preventDefault();if(!e.repeat)toggle()}

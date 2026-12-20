@@ -1,7 +1,7 @@
 # DMO Bridge
 
 [![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
-**0.13.0 · Windows · Experimental**
+**0.14.0 · Windows · Experimental**
 
 Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
 
@@ -9,9 +9,13 @@ Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de 
 
 ## Descarga para Windows x64
 
-[Descargá el visor portátil 0.13.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.13.0/DMO-Bridge-0.13.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. Podés usarlo directamente o ejecutar **Instalar.cmd** para crear una instalación por usuario. El visor incluye Node.js y funciona sin el cliente.
+[Descargá el visor portátil 0.14.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.14.0/DMO-Bridge-0.14.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. Podés usarlo directamente o ejecutar **Instalar.cmd** para crear una instalación por usuario. El visor incluye Node.js y funciona sin el cliente.
 
 Para activar el catálogo y las herramientas de Blender, seguí la [configuración del laboratorio](docs/INSTALACION.md#activar-el-laboratorio-desde-el-zip). La pestaña **DMO** muestra el estado de cada componente.
+
+## Verificar un proyecto
+
+En **Proyectos** seleccioná la carpeta que contiene `Proyecto.json`. Podés revisar archivos faltantes, modificados o adicionales y comparar dos versiones del mismo actor desde el visor independiente. [Guía de verificación](docs/GUIA.md#verificar-y-comparar-proyectos) · [Pendientes priorizados](docs/PENDIENTES.md)
 
 ## Revisar una animación
 

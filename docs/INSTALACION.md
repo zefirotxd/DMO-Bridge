@@ -4,11 +4,11 @@
 
 ## Visor portátil
 
-Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.13.0). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.13.0-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
+Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.14.0). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.14.0-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
 
 ## Instalación opcional por usuario
 
-Ejecutá **Instalar.cmd** desde el ZIP extraído. Comprueba los archivos contra el manifiesto, copia la distribución en `%LOCALAPPDATA%\Programs\DMO Bridge\0.13.0` y crea un acceso en Inicio. Si la versión ya existe, conserva la carpeta y se detiene. No requiere permisos de administrador. La carpeta original sigue funcionando como aplicación portátil.
+Ejecutá **Instalar.cmd** desde el ZIP extraído. Comprueba los archivos contra el manifiesto, copia la distribución en `%LOCALAPPDATA%\Programs\DMO Bridge\0.14.0` y crea un acceso en Inicio. Si la versión ya existe, conserva la carpeta y se detiene. No requiere permisos de administrador. La carpeta original sigue funcionando como aplicación portátil.
 
 Cada versión mantiene sus proyectos, índices generados y configuración por separado. Respaldá `proyectos` antes de retirar una instalación. Para desinstalar, cerrá la app y quitá únicamente el acceso directo y la carpeta de esa versión tras resguardar tus archivos.
 

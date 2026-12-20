@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.14.0 · Verificación de proyectos
+
+- Apertura de carpetas de proyectos de personaje en el navegador, incluso sin el laboratorio.
+- Verificación de tamaños y SHA-256 contra Proyecto.json, con alertas de archivos faltantes, cambiados o adicionales.
+- Comparación de dos versiones del mismo actor, búsqueda, filtro de diferencias y exportación de resultados JSON.
+- Pruebas con proyectos de Tamer y Digimon, alteraciones controladas y descarga en Chrome.
+
 ## 0.13.0 · Instalación y laboratorio configurable
 
 - Instalación opcional por usuario en Windows con verificación de archivos y acceso en Inicio.

@@ -9,7 +9,7 @@ import {catalog} from './catalog.mjs'
 import {workshop} from './workshop.mjs'
 process.chdir(path.dirname(fileURLToPath(import.meta.url)))
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary'}
-const routes={'/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
+const routes={'/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
 for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
