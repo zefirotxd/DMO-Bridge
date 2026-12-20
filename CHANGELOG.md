@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.11.1 · Visor portátil para Windows x64
+
+- El lanzador usa el Node.js incluido en el ZIP y abre Baliza sin consultar el catálogo local.
+- El paquete incluye Three.js, Lucide y sus licencias. Se puede usar sin instalar npm.
+- El proceso de empaquetado verifica el SHA-256 de Node.js, ejecuta pruebas con el runtime incluido y genera una suma de verificación para el ZIP.
+
 ## 0.11.0 · Primera versión en GitHub
 
 Esta versión reúne el desarrollo local anterior en una sola entrega experimental.

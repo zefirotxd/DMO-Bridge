@@ -1,13 +1,17 @@
 # DMO Bridge
 
 [![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
-**0.11.0 · Windows · Experimental**
+**0.11.1 · Windows · Experimental**
 
 Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
 
 ![Visor de DMO Bridge con la escena animada Baliza](Vista-previa.png)
 
-## Primer inicio
+## Descarga para Windows x64
+
+[Descargá el visor portátil 0.11.1](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.11.1/DMO-Bridge-0.11.1-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. El paquete trae Node.js y arranca en modo demo. Para trabajar con el catálogo y Blender usá el código fuente.
+
+## Primer inicio desde el código fuente
 
 Usá Windows, Git, Node.js 26 con npm y Chrome o Edge con WebGL. La cuenta de GitHub debe tener acceso al repositorio privado.
 
