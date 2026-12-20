@@ -89,7 +89,8 @@ export function inspectGLB(buf){
  }
  const hierarchy=[]
  for(const [id,n] of nodes.entries())if(n.name)hierarchy.push([n.name,nodes[parents.get(id)]?.name||''])
- return {issues,bones:[...bones],hierarchy,weighted,normalized,noBase,noBaseNames:[...noBaseNames],unbound:[...unbound],images:j.images?.length||0,
+ const template=nodes.find(n=>n.mesh!=null&&typeof n.extras?.nif_source==='string')
+ return {template:template?{path:template.extras.nif_path,name:template.name}:null,issues,bones:[...bones],hierarchy,weighted,normalized,noBase,noBaseNames:[...noBaseNames],unbound:[...unbound],images:j.images?.length||0,
   animations:(j.animations||[]).map(a=>a.name||''),fixable:[...fixable].filter(id=>!blocked.has(id))}
 }
 

@@ -1,4 +1,4 @@
-# Guía de uso de DMO Bridge 0.15
+# Guía de uso de DMO Bridge 0.16
 
 [Inicio](../README.md) · [Instalación](INSTALACION.md) · [Arquitectura](ARQUITECTURA.md)
 
@@ -22,6 +22,18 @@ Usá clic izquierdo y arrastre para orbitar, rueda para acercar y botón derecho
 6. Importá la copia, elegí el mismo actor y comprobá los resultados. Guardá **Informe JSON** para conservar IDs, nombres KF, asignaciones, nodos sin coincidencia y controles pendientes.
 
 **Paso a Gamebryo.** El GLB revisado sigue siendo un GLB. Para producir copias compatibles hoy hay que trabajar desde los proyectos de Blender generados por el laboratorio y seguir los flujos NIF, KF y KFM de esta guía. Abrir una copia con el SDK es una comprobación separada de su prueba en el cliente. La aplicación no instala ni modifica Pack01.
+
+## Convertir un GLB estático a NIF
+
+1. Con el laboratorio configurado, buscá un objeto de mapa en **DMO → Candidatos a edición**. También podés buscarlo por nombre si todavía no generaste el índice. Creá su proyecto .blend y abrilo en Blender.
+2. Mové solo vértices en modo Edición. Conservá el objeto, las piezas, las caras, las UV y las propiedades `nif_source` y `nif_part`. Las plantillas nuevas también llevan `nif_path` para sugerir el objeto original.
+3. En Blender 3.6 elegí **Archivo → Exportar → glTF 2.0**, formato **GLB**. En Incluir activá **Propiedades personalizadas** (Custom Properties). Conservá **+Y arriba** y las UV. Desactivá animaciones y compresión. Exportá la escena completa sin agregar luces, cámaras ni otros objetos.
+4. Importá el GLB en Bridge. En **Objeto estático → NIF**, comprobá la plantilla sugerida o elegí el original. Al pulsar **Verificar y previsualizar NIF** se envía el GLB al servicio local de este equipo. El SDK genera y vuelve a leer una copia temporal. El panel muestra cuántos vértices cambiaron.
+5. Revisá el resultado. **Volver al GLB** descarta la vista temporal. **Guardar copia NIF** repite las comprobaciones, compara la huella del resultado con la de la vista previa y guarda un archivo nuevo en la carpeta de trabajo. El informe JSON registra las huellas de entrada y salida.
+
+El conversor admite piezas con una superficie de triángulos indexados y coordenadas de coma flotante. Reconstruye la correspondencia por las esquinas de cada cara y permite vértices separados por costuras si conservan posiciones y UV coherentes. Si Blender reordena caras o descarta vértices, usá la exportación directa desde el .blend. El SDK controla además el desplazamiento, la esfera envolvente y la orientación.
+
+Solo se transfieren posiciones. Los materiales, mapas, normales y colisiones permanecen como estaban en la plantilla. Esta vía no crea personajes ni animaciones, no instala archivos en Pack01 y no acredita la prueba dentro del juego.
 
 ## Revisión de animaciones
 

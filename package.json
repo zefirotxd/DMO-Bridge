@@ -1,14 +1,14 @@
 {
   "name": "dmo-bridge",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "scripts": {
     "start": "node server.mjs --app",
-    "test": "node tests/preflight.mjs && node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
+    "test": "node tests/glb-layout.mjs && node tests/preflight.mjs && node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
     "build:native": "native\\build.cmd",
     "scan": "node tests/scan.mjs",
     "test:review": "node tests/review.mjs",
-    "test:lab": "node tests/textures.mjs && node tests/native.mjs && node tests/workshop.mjs && node tests/static.mjs && node tests/multi.mjs && node tests/actors.mjs && node tests/clips.mjs && node tests/export-actors.mjs && node tests/export-kf.mjs && node tests/kfm.mjs && node tests/project.mjs && node tests/ui.mjs",
+    "test:lab": "node tests/textures.mjs && node tests/native.mjs && node tests/workshop.mjs && node tests/static-glb.mjs && node tests/static-glb-ui.mjs && node tests/static.mjs && node tests/multi.mjs && node tests/actors.mjs && node tests/clips.mjs && node tests/export-actors.mjs && node tests/export-kf.mjs && node tests/kfm.mjs && node tests/project.mjs && node tests/ui.mjs",
     "build:launcher": "scripts\\build-launcher.cmd",
     "demo": "node server.mjs --demo",
     "package:win": "npm run build:launcher && python scripts/package-win.py"

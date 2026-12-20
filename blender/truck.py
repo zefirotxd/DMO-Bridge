@@ -41,6 +41,7 @@ def add_mesh(index,part):
     bpy.context.view_layer.objects.active = obj
     obj.select_set(index==0)
     obj['nif_part'] = index
+    obj['nif_path'] = meta['nif']
     obj.matrix_world = transform(part)
     ids = mesh.attributes.new('nif_id', 'INT', 'POINT')
     ids.data.foreach_set('value', list(range(N)))

@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.16.0 · Conversión de GLB estático a NIF
+
+- Importación de posiciones de objetos de una o varias piezas exportados con la plantilla de Blender.
+- Comprobaciones de origen, transformaciones, índices, UV, costuras y límites antes de crear una copia.
+- Vista previa de Gamebryo sin guardar en el proyecto. Guardado separado con verificación de la huella del resultado.
+- Se mantienen las normales, colisiones y texturas de origen. Personajes y acciones siguen usando sus flujos de laboratorio.
+
 ## 0.15.0 · Preparación de GLB para DMO
 
 - Diagnóstico de geometría, texturas, UV, huesos y pesos tras abrir un GLB.

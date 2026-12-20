@@ -136,6 +136,10 @@ function activate(d,keep=false){
  if(d.output)$('source').textContent=d.actorCopy?.kind==='KF'?'Copia KF':'Copia NIF'
  $('state').textContent=d.output?'Copia verificada por el SDK':d.item?'Pack01 · Vista previa':'Escena cargada'
  if(!keep){frame();withBones=false;wire=false;checking=false}
+ if(d.imported&&!d.output){
+  $('source').textContent='GLB → NIF'
+  $('state').textContent='Vista verificada · Sin guardar'
+ }
  if(d.transition){
   $('source').textContent='KFM'
   $('state').textContent=d.transition.project?'Proyecto verificado':d.transition.output?'Copia KFM verificada':'Prueba KFM · Sin guardar'
@@ -321,7 +325,28 @@ async function actorAction(action){
  renderProps()
  toast(action==='importKF'?'Acción lista en un proyecto independiente.':action==='create'?'Esqueleto y pesos verificados en tres poses.':'Proyecto abierto en Blender.')
 }
+async function convertStatic(source,item,expected){
+ const saving=Boolean(expected)
+ toast(saving?'Verificando la copia antes de guardar…':'Comprobando el GLB con Gamebryo…',true)
+ const params=new URLSearchParams({id:item.id,action:saving?'glb':'previewGLB'})
+ const headers={'X-Bridge':'static','Content-Type':'model/gltf-binary'}
+ if(saving)headers['X-Preview-SHA256']=expected
+ const res=await fetch('/workshop?'+params,{method:'POST',headers,body:source.bytes})
+ if(!res.ok)throw Error((await res.json()).error||'No se pudo verificar la geometría.')
+ const d=await nativeScene(await res.arrayBuffer(),item,0)
+ d.project=await fetch('/workshop?id='+encodeURIComponent(item.id)).then(r=>r.json())
+ d.output=decodeURIComponent(res.headers.get('X-Output'))
+ d.candidate=res.headers.get('X-Preview-SHA256')
+ d.changed=Number(res.headers.get('X-Changed'))
+ d.changes=JSON.parse(res.headers.get('X-Changes'))
+ d.imported=source
+ d.title=item.name+(saving?' · Copia NIF':' · Vista previa NIF')
+ activate(d)
+ toast(saving?'Copia NIF guardada y verificada.':fmt(d.changed)+' vértices editados · Todavía no se guardó la copia.')
+}
 async function objectAction(action){
+ if(action==='saveGLB')return convertStatic(doc.imported,doc.item,doc.candidate)
+ if(action==='returnGLB')return openGLB(doc.imported.bytes,doc.imported.title,false)
  const item=doc.item
  if(action==='original')return openDMO(item.id)
  toast(action==='export'?'Verificando la edición con Blender y Gamebryo…':'Preparando Blender…',true)
@@ -482,6 +507,18 @@ function renderProps(){
  const note=(t,p,w=false)=>section('<div class="notice '+(w?'warn':'')+'"><strong>'+icon(w?'triangle-alert':'circle-check')+esc(t)+'</strong>'+esc(p)+'</div>')
  let html=''
  if(!item)html+=section('<div class="workshop"><button id="prepare"><i data-lucide="clipboard-check"></i>Preparar para DMO</button></div>')
+ if(doc.check&&!doc.check.template&&!doc.example&&!doc.check.bones.length&&!doc.clips.length)
+  html+=note('Sin plantilla NIF','Para exportar posiciones, creá el proyecto desde un objeto de DMO y activá Propiedades personalizadas al exportar el GLB desde Blender.',true)
+ if(doc.check?.template){
+  const options=db.filter(isObject)
+  const found=options.find(x=>x.nif===doc.check.template.path)||options.find(x=>x.name===doc.check.template.name)
+  const selection=options.map(x=>'<option value="'+esc(x.id)+'" '+(found===x?'selected':'')+'>'+esc(x.name)+' · '+esc(x.instance||x.id)+'</option>').join('')
+  html+=section(title('Objeto estático → NIF')+'<div class="workshop">'+
+   (options.length?'<select id="staticTarget" aria-label="Plantilla NIF"><option value="">Elegí el objeto original</option>'+selection+'</select>'+
+   '<div class="notice">Compara la geometría con Pack01 en este equipo. Solo se transfieren posiciones. No se guarda hasta que confirmes.</div>'+
+   '<button id="staticPreview">'+icon('scan')+'Verificar y previsualizar NIF</button>':
+   '<div class="notice">Conectá el laboratorio con las herramientas nativas para verificar este GLB.</div>')+'</div>')
+ }
  if(checking){
   if(doc.check){
    html+=section(title('Control de Blender')+pair('Imágenes',doc.check.images)+pair('Huesos en piel',doc.check.bones.length)+pair('Vértices con pesos',fmt(doc.check.weighted))+pair('Acciones',doc.check.animations.length))
@@ -533,11 +570,19 @@ function renderProps(){
     '<div class="notice warn">Solo posiciones. No se actualizan normales ni límites de los huesos.</div></div>')
   }
   const project=doc.project
-  if(project?.reason)html+=note('Solo visualización',project.reason,true)
+  if(doc.imported){
+   html+=section(title('GLB → NIF',doc.output?'Guardado':'Vista previa')+'<div class="workshop">'+
+    pair('Vértices editados',fmt(doc.changed))+pair('Piezas',doc.changes.length)+
+    '<div class="notice">'+esc(doc.imported.title)+'</div>'+
+    '<div class="notice warn">Se conservan las texturas, normales y colisiones del NIF original. Revisá la alineación antes de usarlo.</div>'+
+    (doc.output?'<div class="notice">'+esc(doc.output)+'</div>':'<button data-workshop="saveGLB">'+icon('save')+'Guardar copia NIF</button>')+
+    '<button data-workshop="returnGLB">'+icon('undo-2')+'Volver al GLB</button></div>')
+  }
+  else if(project?.reason)html+=note('Solo visualización',project.reason,true)
   else if(project){
    const button=(action,label,symbol)=>'<button data-workshop="'+action+'">'+icon(symbol)+label+'</button>'
    html+=section(title('Edición en Blender','Experimental')+'<div class="workshop">'+(project.ready?
-    button('open','Abrir en Blender','external-link')+'<div class="notice">Mové vértices en modo Edición y guardá con Ctrl + S.</div>'+button('export','Generar copia NIF','file-output'):
+    button('open','Abrir en Blender','external-link')+'<div class="notice">Mové vértices en modo Edición y guardá con Ctrl + S. Para volver por GLB, exportá con Propiedades personalizadas, UV y +Y arriba.</div>'+button('export','Generar copia NIF','file-output'):
     button('create','Crear proyecto .blend','box'))+
     (doc.output?button('original','Ver original','undo-2')+pair('Vértices editados',fmt(doc.changed))+'<div class="notice">'+esc(doc.output)+'</div>':'<div class="notice">'+esc(project.blend)+'</div>')+
     (project.parts.length>1?pair('Piezas del proyecto',project.parts.length)+(selected?pair('Pieza en Blender',String(doc.root.children.indexOf(selected)+1).padStart(3,'0')):'')+(doc.output?pair('Piezas modificadas',doc.changes.filter(Boolean).length):''):'')+
@@ -556,6 +601,16 @@ function renderProps(){
   }
  }
  props.innerHTML=html;icons()
+ if($('staticPreview'))$('staticPreview').onclick=()=>{
+  const item=db.find(x=>x.id===$('staticTarget').value&&isObject(x))
+  if(!item)return toast('Elegí el objeto de origen.')
+  const source={bytes:doc.sourceBuffer,title:doc.title,hash:doc.digest}
+  request(async()=>{
+   const full=await fetch('/item?id='+encodeURIComponent(item.id)).then(r=>r.json())
+   if(!isObject(full))throw Error('No se pudo consultar la plantilla.')
+   return convertStatic(source,full)
+  })
+ }
  if($('prepare'))$('prepare').onclick=()=>{pauseReview();prepare(doc,db)}
  if($('restoreReview'))$('restoreReview').onclick=()=>$('reviewFile').click()
  for(const b of props.querySelectorAll('[data-kfm]'))b.onclick=()=>request(()=>kfmAction(b.dataset.kfm))
@@ -602,6 +657,7 @@ function report(){
  doc.root.traverse(o=>nodes.push({name:o.name,type:o.type,parent:o.parent===scene?null:o.parent?.name,visible:o.visible,vertices:o.geometry?.attributes.position?.count,mapaBase:o.baseMaterial?.map?{nombre:o.baseMaterial.map.name,origen:o.baseMaterial.map.userData.source,ancho:o.baseMaterial.map.image.width,alto:o.baseMaterial.map.image.height}:undefined,materials:[o.baseMaterial||o.material].flat().filter(Boolean).map(m=>m.name)}))
  const data={archivo:doc.title,origen:doc.item||doc.meta,validacionCliente:'pendiente',mediciones:{...doc.stats,materials:doc.stats.materials.map(m=>m.name),bones:doc.boneCount||doc.stats.bones},animaciones:doc.clips.map(c=>({nombre:clipName(c),duracion:c.duration})),nodos:nodes}
  if(doc.check)data.blender=summary(doc)
+ if(doc.imported)data.conversion={entrada:doc.imported.title,glb:doc.imported.hash,nif:doc.candidate,estado:doc.output?'guardado':'vista previa',verticesEditados:doc.changed}
  if(duration)data.revision={huella:doc.digest,indice:clip,duracion:duration,accion:$('clip').selectedOptions[0]?.textContent,segundos:time,cuadro:Number($('frameNumber').value),fps:reviewRate(),inicio:rangeStart,fin:rangeEnd,repetir:repeat,velocidad:Number($('speed').value)}
  if(doc.transition)data.transicionKFM=doc.transition
  if(doc.actor?.motion?.stats)data.accionBlender=doc.actor.motion.stats

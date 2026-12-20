@@ -37,4 +37,4 @@ flowchart LR
 | GET | `/workshop` | Estado de un objeto |
 | POST | `/workshop`, `/actor`, `/kfm` | Operaciones locales con origen y cabecera X-Bridge verificados |
 
-Las rutas del laboratorio dependen de los recursos instalados. El servidor comprueba el host y rechaza solicitudes marcadas como externas. Mantenelo limitado al equipo local.
+Las rutas del laboratorio dependen de los recursos instalados. Al solicitar la conversión estática, el navegador envía el GLB al servicio local mediante POST a /workshop. El conversor lee las posiciones y la topología en memoria. La vista previa y el guardado vuelven a ejecutar las comprobaciones del SDK y se comparan por SHA-256. El servidor comprueba el host y rechaza solicitudes marcadas como externas. Mantenelo limitado al equipo local.

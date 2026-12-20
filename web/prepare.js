@@ -112,7 +112,7 @@ export function prepare(doc,db){
    }
   }
   add(body,'h3','3 · Corregir en una copia')
-  add(body,'p','Para generar NIF y KF hoy se necesita el proyecto de Blender creado desde DMO Bridge. Este control de GLB no convierte el modelo ni instala archivos en el cliente.')
+  add(body,'p','Los personajes requieren el proyecto de Blender del laboratorio. Para objetos estáticos con plantilla, usá Verificar y previsualizar NIF en el panel lateral.')
   const choice=text=>{
    const label=add(body,'label'),box=add(label,'input')
    box.type='checkbox';add(label,'span',text)

@@ -56,9 +56,20 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/workshop'&&object?.group!=='Objeto')return json({error:'Objeto no válido'},422)
   if(req.method==='POST'&&url.pathname==='/workshop'&&lab){
    if(req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='static')return json({},403)
-   const result=await lab.job(url.searchParams.get('action'),object)
+   const action=url.searchParams.get('action')
+   let glb
+   if(action==='glb'||action==='previewGLB'){
+    const size=Number(req.headers['content-length'])
+    if(req.headers['content-type']!=='model/gltf-binary'||!Number.isSafeInteger(size)||size<32||size>150*1024*1024)
+     return json({error:'Se requiere un GLB de hasta 150 MB.'},413)
+    const chunks=[]
+    for await(const block of req)chunks.push(block)
+    glb=Buffer.concat(chunks)
+    if(glb.length!==size)return json({error:'Archivo incompleto.'},422)
+   }
+   const result=await lab.job(action,object,glb,req.headers['x-preview-sha256'])
    if(!result.buffer)return json(result)
-   res.writeHead(200,{'Content-Type':'application/octet-stream','X-Output':encodeURIComponent(result.output),'X-Changed':result.changed,'X-Changes':JSON.stringify(result.changes)})
+   res.writeHead(200,{'Content-Type':'application/octet-stream','X-Output':encodeURIComponent(result.output||''),'X-Preview-SHA256':result.digest,'X-Changed':result.changed,'X-Changes':JSON.stringify(result.changes)})
    return res.end(result.buffer)
   }
   if(req.method!=='GET')return json({},405)

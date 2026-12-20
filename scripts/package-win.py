@@ -16,7 +16,7 @@ NAME = f'DMO-Bridge-{VERSION}-win-x64'
 DEST = ROOT / 'dist'
 FILES = """
 DMO-Bridge.exe server.mjs actor-export.mjs catalog.mjs kf-export.mjs kfm.mjs
-maps.mjs project.mjs workshop.mjs web/app.js web/index.html web/style.css
+static-glb.mjs maps.mjs project.mjs workshop.mjs web/app.js web/index.html web/style.css
 web/textures.js web/projects.js web/audit.js web/prepare.js web/preflight.js examples/Baliza.glb docs/GUIA.md docs/INSTALACION.md
 docs/ARQUITECTURA.md docs/PENDIENTES.md README.md CHANGELOG.md SECURITY.md Vista-previa.png
 tests/viewer.mjs tests/textures.mjs tests/scan.mjs environment.mjs scripts/local.mjs

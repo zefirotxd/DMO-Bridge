@@ -1,3 +1,4 @@
+import {positionsFromGLB} from './static-glb.mjs'
 import {exportKF} from './kf-export.mjs'
 import {exportActor} from './actor-export.mjs'
 import fs from 'node:fs/promises'
@@ -40,7 +41,7 @@ async function inspect(db,item,{opts,save,read}){
   cursor+=count*(12+8*layers)+6*tris;n+=count;faces+=tris;uv=Math.max(uv,layers)
  }
  if(cursor!==mesh.length)throw Error('Geometría incompleta.')
- const meta={n,faces,uv,parts,collisions,radius:parts[0].radius,center:parts[0].center,name:item.name,source:hash(original),legacy:item===db.truck&&hash(original)==='b04207fe858e38c1e33c7676ef5f82427d1128c8ee14e36599669621eccba1b5'}
+ const meta={n,faces,uv,parts,collisions,radius:parts[0].radius,center:parts[0].center,nif:item.nif,name:item.name,source:hash(original),legacy:item===db.truck&&hash(original)==='b04207fe858e38c1e33c7676ef5f82427d1128c8ee14e36599669621eccba1b5'}
  await save('meta.json',JSON.stringify(meta))
  return {original,meta}
 }
@@ -98,17 +99,18 @@ export function workshop(db,base){
   const ready=await fs.stat(blend).then(x=>x.isFile(),()=>false)
   return {ready,blend,...meta}
  }
- async function job(action,item=db.truck){
+ async function job(action,item=db.truck,glb,expectedHash){
   if(active)throw Error('Ya hay una operación de Blender en curso.')
-  if(!['create','open','export'].includes(action))throw Error('Operación desconocida')
+  const imported=action==='glb'||action==='previewGLB'
+  if(!['create','open','export','glb','previewGLB'].includes(action))throw Error('Operación desconocida')
   const {root,stem,blend}=paths(item)
   active=true
   try{
-   await fs.access(blender).catch(()=>{throw Error('No se encontró Blender 3.6. Revisá BRIDGE_BLENDER.')})
+   if(!imported)await fs.access(blender).catch(()=>{throw Error('No se encontró Blender 3.6. Revisá BRIDGE_BLENDER.')})
    const status=await state(item)
    if(status.reason)throw Error(status.reason)
    if(action==='create'&&status.ready)return status
-   if(action!=='create'&&!status.ready)throw Error('Primero creá el proyecto de Blender.')
+   if(!imported&&action!=='create'&&!status.ready)throw Error('Primero creá el proyecto de Blender.')
    if(action==='open'){
     const child=spawn(blender,['--disable-autoexec',blend],{stdio:'ignore',detached:true})
     await new Promise((resolve,reject)=>{child.once('spawn',resolve);child.once('error',reject)})
@@ -120,12 +122,17 @@ export function workshop(db,base){
     if(action==='create'&&meta.uv){
      await saveMaps(await db.preview(item.id,'0'),meta,save)
     }
-    const args=['-b','--factory-startup','--disable-autoexec']
-    if(action==='export')args.push(blend)
-    try{await run(blender,[...args,'--python-exit-code','1','-P',script,'--',action],opts)}
-    catch{throw Error(await read('error.txt').then(b=>b.toString(),()=>'Blender no pudo procesar el proyecto.'))}
-    await fs.mkdir(root,{recursive:true})
+    if(imported){
+     const positions=positionsFromGLB(glb,meta,await read('mesh.bin'))
+     await save('positions.bin',positions)
+    }else{
+     const args=['-b','--factory-startup','--disable-autoexec']
+     if(action==='export')args.push(blend)
+     try{await run(blender,[...args,'--python-exit-code','1','-P',script,'--',action],opts)}
+     catch{throw Error(await read('error.txt').then(b=>b.toString(),()=>'Blender no pudo procesar el proyecto.'))}
+    }
     if(action==='create'){
+     await fs.mkdir(root,{recursive:true})
      await fs.writeFile(blend,await read('Objeto.blend'),{flag:'wx'})
      return state(item)
     }
@@ -143,9 +150,14 @@ export function workshop(db,base){
     const preview=(await run(reader,['candidate.nif','0'],{...opts,encoding:'buffer'})).stdout
     if(preview.readUInt32LE()!==0x324f4d44||preview.readUInt32LE(4)!==meta.parts.length)throw Error('El lector no pudo verificar la copia.')
     const buffer=db.withMaps(preview,item)
+    const digest=hash(candidate)
+    if(imported&&action==='glb'&&digest!==expectedHash)throw Error('La copia no coincide con la vista previa. Volvé a verificar el GLB.')
+    const result={buffer,digest,changes,changed:changes.reduce((a,b)=>a+b,0)}
+    if(action==='previewGLB')return result
+    await fs.mkdir(root,{recursive:true})
     const output=path.join(root,stem+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.nif')
     await fs.writeFile(output,candidate,{flag:'wx'})
-    return {buffer,output,changes,changed:changes.reduce((a,b)=>a+b,0)}
+    return {...result,output}
    })
   }finally{active=false}
  }
