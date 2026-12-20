@@ -1,6 +1,8 @@
-# Guía de uso de DMO Bridge 0.16
+# Guía de uso de DMO Bridge 0.17
 
 [Inicio](../README.md) · [Instalación](INSTALACION.md) · [Arquitectura](ARQUITECTURA.md)
+
+[Editor de mapas y comprobación de rutas](MAPAS.md)
 
 ## Primer recorrido
 

@@ -4,12 +4,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
-import {enabled,diagnostics} from './environment.mjs'
+import {enabled,diagnostics,tables} from './environment.mjs'
 import {catalog} from './catalog.mjs'
 import {workshop} from './workshop.mjs'
 process.chdir(path.dirname(fileURLToPath(import.meta.url)))
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary'}
-const routes={'/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
+const routes={'/map-model.js':'web/map-model.js','/map-editor.js':'web/map-editor.js','/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
 for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
@@ -22,6 +22,21 @@ if(db&&fs.existsSync('objetos.json'))try{
  scanned=true
 }catch{console.warn('Índice de objetos inválido. Volvé a indexar para activar los filtros.')}
 const status=diagnostics(db,scanned)
+function referenceRows(name){
+ if(!enabled)return []
+ try{
+  const file=path.join(tables,name+'.tsv')
+  if(fs.statSync(file).size>8*1024*1024)return []
+  return fs.readFileSync(file,'utf8').trimEnd().split(/\r?\n/).slice(1).map(row=>row.split('\t'))
+ }catch{return []}
+}
+function mapReferences(){
+ const maps=referenceRows('pack03-mapas').map(([id,name,,,width,height])=>({
+  id:Number(id),name,width:Number(width),height:Number(height)
+ })).filter(m=>[m.id,m.width,m.height].every(n=>Number.isSafeInteger(n)&&n>0))
+ const npcs=[...new Set(referenceRows('npc-en-mapas').map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
+ return {maps,npcs}
+}
 const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
 const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
 const server=http.createServer(async(req,res)=>{
@@ -75,6 +90,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='GET')return json({},405)
   if(url.pathname==='/workshop'&&lab)return json(await lab.state(object))
   if(url.pathname==='/ping'){heartbeat=Date.now();return json({ok:true})}
+  if(url.pathname==='/map-references')return json(mapReferences())
   if(url.pathname==='/environment')return json(status)
   if(url.pathname==='/list')return json({items:db?.list||[],error:why})
   const id=url.searchParams.get('id')

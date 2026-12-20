@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.17.0 · Editor de planos
+
+- Diseño de mapas 2D con colocación de objetos, obstáculos, NPC, portales y aparición.
+- Comprobación de rutas por celdas, límites de destinos e IDs de referencia cuando están disponibles.
+- Edición de coordenadas, deshacer, descarga y reapertura del proyecto JSON, e informe de diagnóstico.
+- Los planos aún no generan los archivos de terreno, navegación y servidor que necesita el juego.
+
 ## 0.16.0 · Conversión de GLB estático a NIF
 
 - Importación de posiciones de objetos de una o varias piezas exportados con la plantilla de Blender.

@@ -1,0 +1,98 @@
+export const kinds={spawn:'Aparición',block:'Obstáculo',npc:'NPC',portal:'Portal',prop:'Objeto'}
+export const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max
+export function emptyMap(){
+ return {format:'DMO-Bridge-Map',version:1,name:'Mapa nuevo',id:0,width:32,height:24,step:1000,items:[]}
+}
+export function readMap(data){
+ const fail=()=>{throw Error('Proyecto de mapa inválido. Revisá versión, dimensiones, identificadores y coordenadas.')}
+ if(data?.format!=='DMO-Bridge-Map'||data.version!==1||typeof data.name!=='string'||data.name.length>80||
+  !integer(data.id,0,2147483647)||!integer(data.width,4,128)||!integer(data.height,4,128)||!integer(data.step,1,10000)||
+  !Array.isArray(data.items)||data.items.length>4096)fail()
+ const ids=new Set()
+ const items=data.items.map(v=>{
+  if(!v||!Object.hasOwn(kinds,v.kind)||!integer(v.id,1,2147483647)||ids.has(v.id)||
+   !integer(v.x,0,data.width-1)||!integer(v.y,0,data.height-1)||!integer(v.w,1,data.width-v.x)||!integer(v.h,1,data.height-v.y)||
+   (!['block','prop'].includes(v.kind)&&(v.w!==1||v.h!==1))||!integer(v.ref,0,2147483647)||
+   !integer(v.destX,0,2147483647)||!integer(v.destY,0,2147483647)||typeof v.solid!=='boolean'||
+   typeof v.nif!=='string'||v.nif.length>512)fail()
+  ids.add(v.id)
+  const {id,kind,x,y,w,h,ref,destX,destY,solid,nif}=v
+  return {id,kind,x,y,w,h,ref,destX,destY,solid,nif}
+ })
+ return {...emptyMap(),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
+}
+export function addPoint(m,kind,x,y){
+ if(kind==='spawn')m.items=m.items.filter(o=>o.kind!=='spawn')
+ const id=1+Math.max(0,...m.items.map(o=>o.id))
+ const item={id,kind,x,y,w:1,h:1,ref:0,destX:0,destY:0,nif:'',solid:kind==='block'}
+ m.items.push(item)
+ return item
+}
+export function location(m,o){
+ return {x:(o.x+o.w/2)*m.step,y:(o.y+o.h/2)*m.step}
+}
+export function analyze(m,catalog,refs={}){
+ const {width:w,height:h,items}=m
+ const blocked=new Uint8Array(w*h),prev=new Int32Array(w*h).fill(-1)
+ const issues=[],key=(x,y)=>y*w+x
+ const mark=(o,text)=>issues.push({id:o?.id??null,text:(o?kinds[o.kind]+' #'+o.id+' · ':'')+text})
+ if(!m.name.trim())mark(null,'Falta el nombre del mapa.')
+ if(refs.maps?.has(m.id))mark(null,'El ID ya pertenece a '+refs.maps.get(m.id).name+' en v487. Elegí otro para tu mapa nuevo.')
+ if(!m.id)mark(null,'Asigná un ID de mapa para revisar los destinos.')
+ const points=new Set()
+ for(const o of items){
+  if(o.kind==='block'||o.kind==='prop'&&o.solid){
+   for(let y=o.y;y<o.y+o.h;y++)blocked.fill(1,key(o.x,y),key(o.x+o.w,y))
+  }
+  if(o.kind==='prop'&&(!o.nif||catalog&&!catalog.has(o.nif)))mark(o,'Elegí un NIF del catálogo local.')
+  if(o.kind==='npc'&&!o.ref)mark(o,'Falta el ID del NPC.')
+  if(o.kind==='npc'&&o.ref&&refs.npcs?.size&&!refs.npcs.has(o.ref))mark(o,'El ID no figura en las ubicaciones NPC locales. Revisá la ficha.')
+  if(o.kind==='portal'&&o.ref&&o.ref!==m.id&&refs.maps?.size){
+   const dest=refs.maps.get(o.ref)
+   if(!dest)mark(o,'El mapa de destino no figura en la tabla local.')
+   else if(o.destX>=dest.width||o.destY>=dest.height)mark(o,'El destino queda fuera de '+dest.name+'.')
+  }
+  if(o.kind==='portal'&&!o.ref)mark(o,'Falta el ID del mapa de destino.')
+  if(['npc','spawn','portal'].includes(o.kind)){
+   const k=key(o.x,o.y)
+   if(points.has(k))mark(o,'Comparte celda con otro punto interactivo.')
+   points.add(k)
+  }
+ }
+ const starts=items.filter(o=>o.kind==='spawn')
+ if(starts.length!==1)mark(null,'Se requiere exactamente un punto de aparición.')
+ const start=starts[0],queue=[]
+ if(starts.length===1&&!blocked[key(start.x,start.y)]){
+  const k=key(start.x,start.y)
+  prev[k]=k;queue.push(k)
+ }
+ for(let i=0;i<queue.length;i++){
+  const k=queue[i],x=k%w
+  for(const n of [x?k-1:-1,x<w-1?k+1:-1,k-w,k+w]){
+   if(n>=0&&n<w*h&&!blocked[n]&&prev[n]===-1){prev[n]=k;queue.push(n)}
+  }
+ }
+ for(const o of items){
+  if(!['npc','spawn','portal'].includes(o.kind))continue
+  const k=key(o.x,o.y)
+  if(blocked[k])mark(o,'Está dentro de un obstáculo.')
+  else if(queue.length&&prev[k]===-1)mark(o,'No hay camino desde la aparición.')
+  if(o.kind==='portal'&&o.ref&&o.ref===m.id){
+   const x=Math.floor(o.destX/m.step),y=Math.floor(o.destY/m.step)
+   if(x>=w||y>=h)mark(o,'El destino queda fuera del plano.')
+   else if(blocked[key(x,y)])mark(o,'El destino está bloqueado.')
+  }
+ }
+ function route(o){
+  const path=[]
+  if(!o)return path
+  let k=key(o.x,o.y)
+  while(prev[k]>=0){
+   path.push([k%w,Math.floor(k/w)])
+   if(prev[k]===k)break
+   k=prev[k]
+  }
+  return path.reverse()
+ }
+ return {issues,route,blocked,prev,reachable:queue.length}
+}

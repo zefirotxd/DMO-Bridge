@@ -1,4 +1,5 @@
 import './projects.js'
+import {initMapEditor} from './map-editor.js'
 import {inspectGLB} from './preflight.js'
 import {prepare,summary} from './prepare.js'
 import * as T from 'three'
@@ -745,6 +746,7 @@ function tick(now){
  controls.update();if(boxHelper.visible)boxHelper.update()
  drawAxis();renderer.render(scene,camera);requestAnimationFrame(tick)
 }
+initMapEditor(()=>db.filter(isObject),pauseReview)
 icons();requestAnimationFrame(tick)
 let environment
 $('environment').onclick=async()=>{

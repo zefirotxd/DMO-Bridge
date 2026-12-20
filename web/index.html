@@ -7,7 +7,7 @@
 <header>
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#60ecd0" stroke-width="2.8" stroke-linejoin="round"><path d="M4 10 17 3l14 8-13 8-7-4 13-8M4 10v15l14 8V19M31 11v14l-7 4v-9M11 15v7l7 4"/></svg>DMO <b>Bridge</b></div>
  <div class="crumb"><i data-lucide="folder-open"></i><span id="source">Ejemplos</span><i data-lucide="chevron-right"></i><strong id="filename">Baliza.glb</strong></div>
- <div class="actions"><button id="projects" title="Verificar y comparar proyectos" aria-label="Proyectos" aria-haspopup="dialog"><i data-lucide="folders"></i>Proyectos</button><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
+ <div class="actions"><button id="mapsEditor" aria-label="Mapas" title="Crear un plano de mapa"><i data-lucide="map"></i>Mapas</button><button id="projects" title="Verificar y comparar proyectos" aria-label="Proyectos" aria-haspopup="dialog"><i data-lucide="folders"></i>Proyectos</button><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
  <input id="reviewFile" type="file" accept=".json,application/json" hidden>
  <input id="file" type="file" accept=".glb" hidden>
 </header>
@@ -47,7 +47,36 @@
 </section>
 <aside class="right"><nav><button id="propsTab" class="on">Inspector</button><button id="checkTab">Diagnóstico <span id="issuecount"></span></button></nav><div id="properties" class="scroll"></div></aside>
 </main>
-<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.16.0</span></footer>
+<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.17.0</span></footer>
+<dialog id="mapDialog" aria-labelledby="mapTitle">
+ <div class="mapBar"><strong id="mapTitle">Editor de mapas</strong><small>Borrador local</small><span class="stretch"></span>
+  <button id="mapNew">Nuevo</button><button id="mapLoad">Abrir</button>
+  <button id="mapUndo" title="Deshacer" aria-label="Deshacer"><i data-lucide="undo-2"></i></button>
+  <button id="mapSave" class="primary">Guardar plano</button><button id="mapClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
+  <input type="file" accept=".json" id="mapFile" hidden>
+ </div>
+ <div class="mapBody">
+  <div class="mapSide">
+   <h3>Terreno</h3><p id="mapRefs"></p>
+   <div id="mapFields"></div>
+   <h3>Colocar</h3>
+   <div id="mapTools"></div>
+   <p>Elegí una herramienta y hacé clic en el plano. Con Seleccionar podés arrastrar un elemento.</p>
+  </div>
+  <div class="mapStage">
+   <div class="mapBar"><span id="mapSize"></span><span class="stretch"></span><label><input id="mapReach" type="checkbox" checked> Mostrar alcance</label></div>
+   <div id="mapViewport"><canvas id="mapCanvas" aria-label="Plano de terreno"></canvas></div>
+   <div class="mapBar"><span id="mapCoords">Origen abajo a la izquierda</span><span class="stretch"></span><span id="mapCount"></span></div>
+  </div>
+  <div class="mapSide">
+   <h3 id="mapSelection">Selección</h3><div id="mapProps"></div>
+   <h3>Comprobaciones</h3><div id="mapIssues" role="status"></div>
+   <button id="mapReport">Descargar diagnóstico</button>
+   <p>Simulación 2D por celdas. No verifica alturas, radio del personaje, servidor ni tránsito real entre mapas. El JSON requiere conversión para usarse en DMO.</p>
+  </div>
+ </div>
+ <div id="mapAlert" role="alert" hidden></div>
+</dialog>
 <dialog id="prepareDialog" aria-labelledby="prepareTitle">
  <form method="dialog"><strong id="prepareTitle">De Blender a DMO</strong><button aria-label="Cerrar"><i data-lucide="x"></i></button></form>
  <div class="projectBody">

@@ -2,7 +2,7 @@
 
 [Inicio](../README.md) · [Guía](GUIA.md) · [Historial](../CHANGELOG.md)
 
-Orden propuesto después de la versión 0.16. Las pruebas del visor, la comprobación con el SDK y la validación dentro del cliente cubren etapas diferentes.
+Orden propuesto después de la versión 0.17. Las pruebas del visor, la comprobación con el SDK y la validación dentro del cliente cubren etapas diferentes.
 
 ## Prioridad alta
 
@@ -15,6 +15,13 @@ Orden propuesto después de la versión 0.16. Las pruebas del visor, la comproba
 - [ ] Proteger el cambio de versión. Detectar proyectos de la instalación previa, ofrecer una copia a una carpeta nueva, verificar su integridad y conservar los originales. Recuperar la configuración solo con confirmación.
 - [ ] Detectar índices obsoletos. Asociar objetos.json al cliente y las tablas que lo generaron. Si cambian, desactivar los filtros de candidatos hasta regenerarlo. Una interrupción debe conservar el último índice completo.
 - [ ] Validar en un cliente de prueba autorizado. Registrar por separado carga, escala, texturas, reproducción de acciones, transiciones y colisiones para un objeto, un Tamer y un Digimon. Conservar evidencia y una forma de volver al estado original.
+
+## Mapas
+
+- [x] Crear y reabrir planos con obstáculos, objetos, aparición, NPC y portales. Validar alcance en grilla e IDs con tablas locales.
+- [ ] Construir una copia de terreno 3D con alturas, texturas y distribución de instancias. Comprobar su lectura con Gamebryo.
+- [ ] Generar y verificar la navegación y las colisiones independientes del modelo visible.
+- [ ] Validar los registros de cliente y servidor, la entrada y salida por portal y la reconexión en un entorno de prueba. [Criterios de aceptación](MAPAS.md)
 
 ## Edición y compatibilidad
 

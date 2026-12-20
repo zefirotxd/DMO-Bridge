@@ -1,0 +1,189 @@
+import {readMap,emptyMap,analyze,kinds,addPoint,location} from './map-model.js'
+
+export function initMapEditor(catalog,pause){
+ const $=id=>document.getElementById(id)
+ const dialog=$('mapDialog'),canvas=$('mapCanvas'),ctx=canvas.getContext('2d')
+ const palette={select:'#b5c2d0',spawn:'#5ae4c1',npc:'#f1c573',portal:'#b29bff',prop:'#79bcfa',block:'#dc8377'}
+ const history=[],refs={}
+ let loaded=false
+ let map=emptyMap(),tool='spawn',selected=null,drag=null,scale=1,check,objects=[],saved=JSON.stringify(map)
+ const current=()=>map.items.find(o=>o.id===selected)
+ function message(text=''){$('mapAlert').textContent=text;$('mapAlert').hidden=!text}
+ function button(parent,title,fn){
+  const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b
+ }
+ function change(fn){
+  const previous=JSON.stringify(map),id=selected
+  try{
+   fn()
+   map=readMap(map)
+   if(JSON.stringify(map)!==previous){history.push(previous);if(history.length>50)history.shift()}
+   message()
+  }catch(e){map=JSON.parse(previous);selected=id;message(e.message)}
+  render()
+ }
+ function field(parent,obj,key,label,type='number'){
+  const l=document.createElement('label'),input=document.createElement('input')
+  l.textContent=label;input.type=type;input.setAttribute('aria-label',label)
+  if(type==='checkbox')input.checked=obj[key]
+  else input.value=obj[key]
+  input.onchange=()=>change(()=>{obj[key]=type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value})
+  l.append(input);parent.append(l)
+ }
+ function render(){
+  check=analyze(map,objects.length?new Set(objects.map(o=>o.nif)):null,refs)
+  $('mapRefs').textContent=refs.maps?.size||refs.npcs?.size?
+   'Referencias v487 · '+refs.maps.size+' mapas · '+refs.npcs.size+' NPC':'Sin tablas de referencia v487'
+  $('mapUndo').disabled=!history.length
+  $('mapSize').textContent=map.width*map.step+' × '+map.height*map.step+' u'
+  $('mapCount').textContent=map.items.length+' elementos'
+  const fields=$('mapFields');fields.replaceChildren()
+  field(fields,map,'name','Nombre','text')
+  for(const [key,label] of [['id','ID de mapa'],['width','Columnas'],['height','Filas'],['step','Paso (u)']])field(fields,map,key,label)
+  const tools=$('mapTools');tools.replaceChildren()
+  for(const [kind,name] of Object.entries({select:'Seleccionar',...kinds})){
+   const b=button(tools,name,()=>{tool=kind;render()})
+   const dot=document.createElement('i');dot.style.background=palette[kind];b.prepend(dot)
+   b.classList.toggle('picked',kind===tool);b.dataset.kind=kind
+  }
+  const o=current(),props=$('mapProps')
+  props.replaceChildren()
+  $('mapSelection').textContent=o?kinds[o.kind]+' #'+o.id:'Selección'
+  if(o){
+   const pos=location(map,o)
+   props.textContent='Centro · X '+pos.x+'   Y '+pos.y
+   field(props,o,'x','Columna');field(props,o,'y','Fila')
+   if(['block','prop'].includes(o.kind)){
+    field(props,o,'w','Ancho');field(props,o,'h','Alto')
+   }
+   if(o.kind==='npc')field(props,o,'ref','ID de NPC')
+   if(o.kind==='portal'){
+    field(props,o,'ref','ID destino')
+    const dest=refs.maps?.get(o.ref)
+    if(dest&&o.ref!==map.id){
+     const hint=document.createElement('p')
+     hint.textContent=dest.name+' · '+dest.width+' × '+dest.height+' u'
+     props.append(hint)
+    }
+    field(props,o,'destX','X destino (u)');field(props,o,'destY','Y destino (u)')
+   }
+   if(o.kind==='prop'){
+    const list=document.createElement('select')
+    list.setAttribute('aria-label','Objeto NIF')
+    list.add(new Option('Elegí un objeto',''))
+    for(const item of objects)list.add(new Option(item.name+' · '+item.instance,item.nif))
+    if(o.nif&&!objects.some(item=>item.nif===o.nif))list.add(new Option(o.nif,o.nif))
+    list.value=o.nif;list.style.maxWidth='100%'
+    list.onchange=()=>change(()=>{o.nif=list.value})
+    props.append(list);field(props,o,'solid','Bloquear paso','checkbox')
+    if(!objects.length)props.append('Conectá el catálogo para elegir un NIF.')
+   }
+   button(props,'Eliminar elemento',()=>change(()=>{map.items=map.items.filter(v=>v.id!==o.id);selected=null}))
+  }else props.textContent='Seleccioná un elemento en el plano para editar sus coordenadas.'
+  const issues=$('mapIssues')
+  issues.textContent=check.issues.length?'Avisos · '+check.issues.length:'Sin conflictos en la grilla'
+  for(const issue of check.issues){
+   const b=button(issues,issue.text,()=>{selected=issue.id;tool='select';render()})
+   if(!issue.id)b.disabled=true
+  }
+  draw()
+ }
+ function draw(){
+  if(!dialog.open||!check)return
+  const view=$('mapViewport')
+  scale=Math.min((view.clientWidth-24)/map.width,(view.clientHeight-24)/map.height)
+  if(scale<=0)return
+  const w=map.width*scale,h=map.height*scale,r=Math.min(devicePixelRatio,2)
+  canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)
+  canvas.style.width=w+'px';canvas.style.height=h+'px'
+  ctx.scale(r,r)
+  const y=v=>h-v*scale
+  ctx.fillStyle='#17212b';ctx.fillRect(0,0,w,h)
+  if($('mapReach').checked){
+   ctx.fillStyle='#18332f'
+   check.prev.forEach((prev,i)=>{if(prev!==-1)ctx.fillRect(i%map.width*scale,y(Math.floor(i/map.width)+1),scale,scale)})
+  }
+  ctx.beginPath()
+  for(let i=0;i<=map.width;i++){ctx.moveTo(i*scale,0);ctx.lineTo(i*scale,h)}
+  for(let i=0;i<=map.height;i++){ctx.moveTo(0,y(i));ctx.lineTo(w,y(i))}
+  ctx.strokeStyle='#68869942';ctx.lineWidth=1;ctx.stroke()
+  const route=check.route(current())
+  ctx.beginPath()
+  for(const [x0,y0] of route)ctx.lineTo((x0+.5)*scale,y(y0+.5))
+  ctx.strokeStyle='#79e7c0';ctx.lineWidth=2;ctx.stroke()
+  for(const o of map.items){
+   const x=o.x*scale,top=y(o.y+o.h),color=palette[o.kind]
+   const width=o.w*scale,height=o.h*scale
+   ctx.fillStyle=color;ctx.strokeStyle=color
+   if(o.kind==='prop'||o.kind==='block'){
+    ctx.fillStyle=color+(o.solid||o.kind==='block'?'8c':'30')
+    ctx.fillRect(x,top,width,height);ctx.strokeRect(x,top,width,height)
+   }else{
+    ctx.beginPath();ctx.arc(x+scale/2,top+scale/2,scale*.38,0,Math.PI*2)
+    if(o.kind==='portal')ctx.stroke();else ctx.fill()
+   }
+   if(o.id===selected){ctx.strokeStyle='#fff';ctx.strokeRect(x+1,top+1,width-2,height-2)}
+  }
+ }
+ function point(e){
+  const b=canvas.getBoundingClientRect()
+  return [Math.floor((e.clientX-b.left)*map.width/b.width),map.height-1-Math.floor((e.clientY-b.top)*map.height/b.height)]
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button!==0)return
+  const [x,y]=point(e)
+  if(tool!=='select'){
+   change(()=>{selected=addPoint(map,tool,x,y).id;tool='select'})
+   return
+  }
+  const o=map.items.findLast(v=>x>=v.x&&y>=v.y&&x<v.x+v.w&&y<v.y+v.h)
+  selected=o?.id??null
+  if(o){drag={x,y,id:o.id};canvas.setPointerCapture(e.pointerId)}
+  render()
+ }
+ canvas.onpointermove=e=>{
+  const [x,y]=point(e)
+  $('mapCoords').textContent='X '+(x+.5)*map.step+' · Y '+(y+.5)*map.step
+ }
+ canvas.onpointercancel=()=>{drag=null}
+ canvas.onpointerup=e=>{
+  if(!drag)return
+  const [x,y]=point(e),start=drag
+  drag=null
+  if(selected===start.id&&(x!==start.x||y!==start.y))change(()=>{current().x+=x-start.x;current().y+=y-start.y})
+ }
+ function download(name,data){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ }
+ $('mapSave').onclick=()=>{download('Mapa-'+map.id+'.bridge.json',map);saved=JSON.stringify(map);message('Descarga solicitada. Conservá el JSON para reabrir el plano.')}
+ $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
+ $('mapUndo').onclick=()=>{if(history.length){map=JSON.parse(history.pop());selected=null;message();render()}}
+ $('mapNew').onclick=()=>change(()=>{map=emptyMap();tool='spawn';selected=null})
+ $('mapLoad').onclick=()=>$('mapFile').click()
+ $('mapFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(!file)return
+  try{
+   if(file.size>4*1024*1024)throw Error('El proyecto supera 4 MB.')
+   const loaded=readMap(JSON.parse(await file.text()))
+   change(()=>{map=loaded;selected=null;tool='select'})
+   saved=JSON.stringify(loaded)
+  }catch{message('No se pudo abrir el plano. Verificá la versión, el formato y los límites de 4 MB y 128 × 128 celdas.')}
+ }
+ $('mapReach').onchange=draw
+ $('mapClose').onclick=()=>dialog.close()
+ $('mapsEditor').onclick=async()=>{
+  pause();objects=catalog();dialog.showModal();render()
+  if(!loaded)try{
+   const data=await fetch('/map-references').then(r=>r.json())
+   refs.maps=new Map(data.maps.map(m=>[m.id,m]))
+   refs.npcs=new Set(data.npcs)
+   loaded=true
+   if(dialog.open&&!dialog.contains(document.activeElement.closest('input,select')))render()
+  }catch{message('No se pudieron consultar las referencias locales.')}
+ }
+ new ResizeObserver(draw).observe($('mapViewport'))
+ window.addEventListener('beforeunload',e=>{if(JSON.stringify(map)!==saved){e.preventDefault();e.returnValue=true}})
+}

@@ -1,0 +1,38 @@
+# Mapas en DMO Bridge
+
+[Inicio](../README.md) · [Pendientes](PENDIENTES.md) · [Análisis de navegación v487](investigacion/Objetos-y-navegacion.md)
+
+La versión 0.17 crea planos 2D editables en JSON. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
+
+## Primer plano
+
+1. Abrí **Mapas** y elegí el nombre y el ID de trabajo. Si el laboratorio tiene tablas de referencia, revisá que el ID no esté ocupado. Esto no reserva un ID en el servidor.
+2. Definí filas y columnas, de 4 a 128 por eje, y el paso, de 1 a 10.000 unidades por celda. El origen está abajo a la izquierda. Los índices empiezan en cero. La posición central de una celda es (columna + 0,5, fila + 0,5) multiplicada por el paso.
+3. Colocá la **Aparición** y agregá obstáculos. El ancho y el alto están en celdas y crecen hacia arriba y hacia la derecha. Para mover una entidad elegí **Seleccionar** y arrastrala. Podés editar sus coordenadas en el panel derecho o retroceder hasta 50 cambios.
+4. Agregá un **NPC** y escribí su ID. Colocá un **Portal** y definí el ID del mapa de destino y las coordenadas de llegada en unidades de mundo. La ruta dibujada al seleccionar un punto corresponde al camino desde la aparición hasta ese punto en el mapa actual.
+5. Con el laboratorio conectado, **Objeto** permite asociar una ruta NIF del catálogo a un rectángulo. **Bloquear paso** usa ese rectángulo como obstáculo provisional. La geometría visible y los polígonos reales de colisión se calculan por separado en v487.
+6. Elegí **Guardar plano** para descargar un archivo .bridge.json. Usá **Abrir** para seguir editándolo. **Descargar diagnóstico** produce un informe distinto con avisos y coordenadas centrales. Guardá el proyecto antes de cerrar la app. No se escribe en el cliente.
+
+El editor admite hasta 4096 elementos por plano. La importación acepta hasta 4 MB. El alcance usa una búsqueda por anchura con cuatro vecinos, sin diagonales. El jugador se representa como un punto. Se comprueba que haya una aparición, que los puntos no coincidan ni queden dentro de obstáculos y que los destinos locales estén dentro de los límites. Un recorrido 2D válido no garantiza que el cliente pueda cargar o recorrer el mapa.
+
+## Referencias locales opcionales
+
+En la carpeta Investigacion-DMO-v487 se consultan dos TSV con cabecera, separados por tabulaciones. Los campos se leen según su posición. La distribución no incluye esas tablas.
+
+- **pack03-mapas.tsv**. ID, nombre, ruta, música, ancho y alto. Se detectan IDs existentes y coordenadas de llegada fuera de los límites del mapa de destino.
+- **npc-en-mapas.tsv**. La primera columna contiene el ID del NPC. La ausencia de un ID en estas ubicaciones no prueba que sea inválido.
+
+En modo demo las tablas no se consultan. Los destinos de otros mapas solo se contrastan con los datos disponibles. No se comprueban obstáculos del mapa remoto, condiciones de acceso ni permisos del servidor.
+
+## Requisitos para una prueba dentro de DMO
+
+| Etapa | Evidencia necesaria |
+| --- | --- |
+| Terreno 3D | Alturas, escala, divisiones del terreno y materiales se reabren en una copia con Gamebryo. |
+| Colocación | Posición, rotación, altura, escala, identificadores e instancias coinciden con el plano. |
+| Navegación | XML, obstáculos, polígonos, centros y colisiones concuerdan con el terreno y el radio del personaje. |
+| Integración | Las tablas de mapa, aparición, NPC y portales coinciden entre cliente y servidor de pruebas. |
+| Prueba jugable | El personaje entra, recorre el mapa, interactúa, sale, vuelve y se reconecta sin quedar atrapado. |
+| Recuperación | Se puede retirar la copia de prueba y recuperar el estado anterior. |
+
+Estos requisitos siguen pendientes. No modifiques Pack01 o Pack03 con el JSON del editor.
