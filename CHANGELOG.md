@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.15.0 · Preparación de GLB para DMO
+
+- Diagnóstico de geometría, texturas, UV, huesos y pesos tras abrir un GLB.
+- Comparación con el catálogo de acciones de un Tamer o Digimon y con los nodos que entrega el lector nativo.
+- Asignación manual de animaciones, informe de faltantes y copia GLB con correcciones opcionales de nombres y pesos.
+- El paso directo de un GLB arbitrario a NIF/KF y la prueba en cliente siguen pendientes.
+
 ## 0.14.0 · Verificación de proyectos
 
 - Apertura de carpetas de proyectos de personaje en el navegador, incluso sin el laboratorio.

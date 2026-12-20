@@ -47,7 +47,16 @@
 </section>
 <aside class="right"><nav><button id="propsTab" class="on">Inspector</button><button id="checkTab">Diagnóstico <span id="issuecount"></span></button></nav><div id="properties" class="scroll"></div></aside>
 </main>
-<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.14.0</span></footer>
+<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.15.0</span></footer>
+<dialog id="prepareDialog" aria-labelledby="prepareTitle">
+ <form method="dialog"><strong id="prepareTitle">De Blender a DMO</strong><button aria-label="Cerrar"><i data-lucide="x"></i></button></form>
+ <div class="projectBody">
+  <div class="projectTools"><label for="targetActor">Destino</label><select id="targetActor"></select></div>
+  <div id="prepareDetails"></div>
+  <p id="prepareStatus" role="status"></p>
+  <div class="projectTools"><button id="fixGLB" class="primary">Descargar copia GLB</button><button id="auditGLB">Informe JSON</button></div>
+ </div>
+</dialog>
 <dialog id="projectsDialog" aria-labelledby="projectsTitle">
  <form method="dialog"><strong id="projectsTitle">Revisar proyectos</strong><button aria-label="Cerrar"><i data-lucide="x"></i></button></form>
  <div class="projectBody">

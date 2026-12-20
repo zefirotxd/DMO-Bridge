@@ -2,9 +2,12 @@
 
 [Inicio](../README.md) · [Guía](GUIA.md) · [Historial](../CHANGELOG.md)
 
-Orden propuesto después de la versión 0.14. Las pruebas del visor, la comprobación con el SDK y la validación dentro del cliente cubren etapas diferentes.
+Orden propuesto después de la versión 0.15. Las pruebas del visor, la comprobación con el SDK y la validación dentro del cliente cubren etapas diferentes.
 
 ## Prioridad alta
+
+- [x] Comparar el GLB con las acciones y los nodos de referencia, señalar posibles faltantes y ofrecer normalización de pesos compatibles y renombrado en una copia.
+- [ ] Conectar el GLB revisado con la exportación NIF/KF. Exigir correspondencia de topología, esqueleto, transformaciones y acciones con una plantilla autorizada. Reabrir el resultado con el SDK y contrastarlo con Blender antes de permitir una prueba en cliente.
 
 - [x] Verificar carpetas de personaje contra Proyecto.json y comparar dos versiones del mismo actor. Comprobado con los actores 31001 y 80001.
 - [ ] Reabrir una copia guardada en el visor 3D. Comprobar que la geometría y las acciones salen de la carpeta elegida y que la vista no sustituye archivos ausentes por originales.

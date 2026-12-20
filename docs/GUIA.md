@@ -1,4 +1,4 @@
-# Guía de uso de DMO Bridge 0.14
+# Guía de uso de DMO Bridge 0.15
 
 [Inicio](../README.md) · [Instalación](INSTALACION.md) · [Arquitectura](ARQUITECTURA.md)
 
@@ -11,6 +11,17 @@
 5. El panel Diagnóstico enumera las comprobaciones iniciales. Informe descarga un JSON de la escena actual. No certifica el comportamiento del juego.
 
 Usá clic izquierdo y arrastre para orbitar, rueda para acercar y botón derecho para desplazar. F encuadra la selección, W alterna el alambre, G alterna la cuadrícula, / abre la búsqueda y Escape sale de la vista ampliada.
+
+## Preparar un GLB para DMO
+
+1. En Blender exportá glTF binario con mallas, armadura, materiales, imágenes integradas y las acciones que quieras revisar. Abrí el archivo con **Importar GLB**. El diagnóstico se abre automáticamente.
+2. En **Preparar para DMO** revisá normales, escala, UV de los mapas, materiales sin color base, grupos de vértices, índices de huesos y suma de pesos. Una superficie de color plano puede ser intencional. Revisá los avisos antes de tocarla.
+3. Con el catálogo v487 elegí el Tamer o Digimon de destino. Con el lector nativo se comparan nombres de nodos y padres directos. La jerarquía de referencia incluye nodos auxiliares. Esta comparación no certifica la pose de reposo, las matrices de enlace ni la deformación.
+4. En **Acciones del destino**, cada fila muestra el ID y el KF de referencia. El visor sugiere coincidencias por ID numérico aislado o por nombre de archivo sin extensión. Si una animación tiene otro nombre, elegila en la fila correspondiente. Comprobá el movimiento en el visor. Una fila sin asignar puede ser una acción ausente o una diferencia de nombres. El catálogo describe ese actor concreto, no una lista universal de animaciones obligatorias.
+5. Marcá las correcciones que aceptás y descargá una copia. La normalización automática requiere pesos flotantes comprobables, cuatro componentes, índices válidos, valores no negativos y suma positiva. Conserva las proporciones. Los vértices sin peso necesitan asignación manual. Renombrar cambia el nombre de la animación al ID y conserva sus curvas. No se inventan animaciones ni se reconstruyen texturas o huesos.
+6. Importá la copia, elegí el mismo actor y comprobá los resultados. Guardá **Informe JSON** para conservar IDs, nombres KF, asignaciones, nodos sin coincidencia y controles pendientes.
+
+**Paso a Gamebryo.** El GLB revisado sigue siendo un GLB. Para producir copias compatibles hoy hay que trabajar desde los proyectos de Blender generados por el laboratorio y seguir los flujos NIF, KF y KFM de esta guía. Abrir una copia con el SDK es una comprobación separada de su prueba en el cliente. La aplicación no instala ni modifica Pack01.
 
 ## Revisión de animaciones
 

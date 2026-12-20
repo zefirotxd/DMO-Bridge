@@ -1,4 +1,6 @@
 import './projects.js'
+import {inspectGLB} from './preflight.js'
+import {prepare,summary} from './prepare.js'
 import * as T from 'three'
 import {decode} from './textures.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -152,6 +154,7 @@ async function sceneDigest(buffer){
 }
 async function openGLB(buf,title,example=false){
  if(buf.byteLength<24||new DataView(buf).getUint32(0,true)!==0x46546c67)throw Error('Se necesita un GLB binario válido de Blender.')
+ const check=inspectGLB(buf)
  const mgr=new T.LoadingManager()
  const failures=[]
  mgr.onError=url=>failures.push(url)
@@ -161,8 +164,9 @@ async function openGLB(buf,title,example=false){
  const root=gltf.scene;root.name=title.replace(/\.glb$/i,'')
  const helpers=[]
  if(root.getObjectByProperty('isBone',true))helpers.push(new T.SkeletonHelper(root))
- const d={digest:await sceneDigest(buf),root,title,example,helpers,clips:gltf.animations,mixer:new T.AnimationMixer(root),bytes:buf.byteLength,meta:gltf.asset.generator||'glTF 2.0'}
+ const d={check,sourceBuffer:buf,digest:await sceneDigest(buf),root,title,example,helpers,clips:gltf.animations,mixer:new T.AnimationMixer(root),bytes:buf.byteLength,meta:gltf.asset.generator||'glTF 2.0'}
  library=false;$('query').value='';activate(d)
+ if(!example){checking=true;renderProps()}
 }
 async function nativeScene(buf,item,index){
  const view=new DataView(buf);let at=0
@@ -473,18 +477,23 @@ function renderProps(){
  if(!doc)return
  const props=$('properties'),s=doc.stats,item=doc.item,issues=s.issues
  $('propsTab').classList.toggle('on',!checking);$('checkTab').classList.toggle('on',checking)
- $('issuecount').textContent=issues.length||''
+ $('issuecount').textContent=(issues.length+(doc.check?.issues.length||0))||''
  const section=html=>'<section>'+html+'</section>'
  const note=(t,p,w=false)=>section('<div class="notice '+(w?'warn':'')+'"><strong>'+icon(w?'triangle-alert':'circle-check')+esc(t)+'</strong>'+esc(p)+'</div>')
  let html=''
+ if(!item)html+=section('<div class="workshop"><button id="prepare"><i data-lucide="clipboard-check"></i>Preparar para DMO</button></div>')
  if(checking){
+  if(doc.check){
+   html+=section(title('Control de Blender')+pair('Imágenes',doc.check.images)+pair('Huesos en piel',doc.check.bones.length)+pair('Vértices con pesos',fmt(doc.check.weighted))+pair('Acciones',doc.check.animations.length))
+   for(const issue of doc.check.issues)html+=note('Revisar en Blender',issue,true)
+  }
   if(duration)html+=section(title('Revisión de animación')+
    '<div class="workshop"><button id="restoreReview"><i data-lucide="file-input"></i>Abrir informe JSON</button></div>'+
    '<div class="notice">Recuperá el tramo, cuadro y velocidad de esta misma acción.</div>')
   html+=note('Lectura completada',fmt(s.meshes)+' mallas y '+fmt(s.triangles)+' triángulos en la vista previa.')
-  html+=note('Alcance de la prueba',item?'Se muestran los mapas base disponibles y las transformaciones del actor. Faltan efectos, iluminación del cliente y mapas secundarios.':'Se revisaron normales, UV de mapas base, escala reflejada y recuento de vértices. No se ha convertido a NIF.',true)
+  html+=note('Alcance de la prueba',item?'Se muestran los mapas base disponibles y las transformaciones del actor. Faltan efectos, iluminación del cliente y mapas secundarios.':'Usá Preparar para DMO para comparar huesos y animaciones con un actor. El GLB aún no se ha exportado a NIF.',true)
   for(const [name,issue] of issues)html+=note(name||'Malla',issue,true)
-  html+=section(title('Validación en DMO')+pair('Estructural','Pendiente')+pair('Visual','Pendiente')+pair('Funcional','Pendiente'))
+  html+=section(title('Etapas de validación')+pair('GLB',item?'No aplica':'Inspeccionado')+pair('Gamebryo',item?(doc.output?'Copia leída':'Vista leída'):'Sin exportar')+pair('Cliente DMO','Pendiente'))
   html+=section('<div class="notice">El informe JSON guarda las mediciones de la escena y las advertencias para revisarlas fuera del visor.</div>')
  }else{
   const o=selected||doc.root,info=selected?inspect(o):s
@@ -547,6 +556,7 @@ function renderProps(){
   }
  }
  props.innerHTML=html;icons()
+ if($('prepare'))$('prepare').onclick=()=>{pauseReview();prepare(doc,db)}
  if($('restoreReview'))$('restoreReview').onclick=()=>$('reviewFile').click()
  for(const b of props.querySelectorAll('[data-kfm]'))b.onclick=()=>request(()=>kfmAction(b.dataset.kfm))
  if($('kfmTarget')){
@@ -591,6 +601,7 @@ function report(){
  const nodes=[]
  doc.root.traverse(o=>nodes.push({name:o.name,type:o.type,parent:o.parent===scene?null:o.parent?.name,visible:o.visible,vertices:o.geometry?.attributes.position?.count,mapaBase:o.baseMaterial?.map?{nombre:o.baseMaterial.map.name,origen:o.baseMaterial.map.userData.source,ancho:o.baseMaterial.map.image.width,alto:o.baseMaterial.map.image.height}:undefined,materials:[o.baseMaterial||o.material].flat().filter(Boolean).map(m=>m.name)}))
  const data={archivo:doc.title,origen:doc.item||doc.meta,validacionCliente:'pendiente',mediciones:{...doc.stats,materials:doc.stats.materials.map(m=>m.name),bones:doc.boneCount||doc.stats.bones},animaciones:doc.clips.map(c=>({nombre:clipName(c),duracion:c.duration})),nodos:nodes}
+ if(doc.check)data.blender=summary(doc)
  if(duration)data.revision={huella:doc.digest,indice:clip,duracion:duration,accion:$('clip').selectedOptions[0]?.textContent,segundos:time,cuadro:Number($('frameNumber').value),fps:reviewRate(),inicio:rangeStart,fin:rangeEnd,repetir:repeat,velocidad:Number($('speed').value)}
  if(doc.transition)data.transicionKFM=doc.transition
  if(doc.actor?.motion?.stats)data.accionBlender=doc.actor.motion.stats

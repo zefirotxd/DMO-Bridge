@@ -1,10 +1,10 @@
 {
   "name": "dmo-bridge",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "scripts": {
     "start": "node server.mjs --app",
-    "test": "node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
+    "test": "node tests/preflight.mjs && node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
     "build:native": "native\\build.cmd",
     "scan": "node tests/scan.mjs",
     "test:review": "node tests/review.mjs",
