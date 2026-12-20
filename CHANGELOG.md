@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.12.0 · Revisión de animaciones
+
+- Avance por cuadro, posición numérica y frecuencias de revisión de 24, 25, 30 y 60 fps.
+- Marcas A y B con repetición parcial y pausa al final del tramo.
+- Captura PNG de la vista 3D sin paneles.
+- Guardado y recuperación de revisiones en JSON con comprobación de escena, acción y límites.
+- Pruebas de navegador para los controles, las descargas y el diseño en cinco anchos.
+
 ## 0.11.1 · Visor portátil para Windows x64
 
 - El lanzador usa el Node.js incluido en el ZIP y abre Baliza sin consultar el catálogo local.

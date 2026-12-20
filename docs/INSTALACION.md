@@ -4,7 +4,7 @@
 
 ## Visor portátil
 
-Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.11.1). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.11.1-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Esta distribución abre el visor en modo demo y no incluye el laboratorio.
+Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.12.0). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.12.0-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Esta distribución abre el visor en modo demo y no incluye el laboratorio.
 
 Para crear el paquete desde el código fuente en Windows x64, instalá Python 3.11 o posterior, Node.js 26 y .NET Framework 4. Ejecutá `npm ci` y `npm run package:win`. La compilación necesita conexión para obtener las dependencias y la licencia de Node.js. El ZIP y su suma quedan en `dist`.
 

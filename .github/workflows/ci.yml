@@ -22,4 +22,5 @@ jobs:
           }
           python -m compileall -q blender examples
       - run: npm test
+      - run: npm run test:review
       - run: npm run build:launcher

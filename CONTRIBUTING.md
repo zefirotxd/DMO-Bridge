@@ -7,4 +7,6 @@ Creá una rama por cambio. Describí el caso que falla, el comportamiento espera
 3. Revisá `git diff --cached --check` y `git diff --cached --stat`. Excluí archivos generados, rutas personales y recursos propietarios.
 4. Abrí una solicitud de cambios con los resultados y las limitaciones pendientes.
 
+Para probar el visor en Chrome ejecutá `npm run test:review`. Para verificar un paquete ya extraído, pasá su carpeta como argumento mediante `npm run test:review -- "ruta a la carpeta"`. La prueba usa Baliza y deja capturas de la línea de tiempo en `dist`.
+
 La verificación automática usa Windows y Node.js 26. Comprueba sintaxis, pruebas independientes y compilación del lanzador. La validación con Gamebryo y Blender requiere el entorno local.

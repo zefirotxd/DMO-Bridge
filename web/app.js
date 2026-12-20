@@ -145,6 +145,10 @@ async function request(task){
  try{await task()}catch(err){console.error(err);toast(err.message||'No se pudo abrir el recurso.');if(doc)$('clip').value=clip}
  finally{if(seq===version)busy=false}
 }
+async function sceneDigest(buffer){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+}
 async function openGLB(buf,title,example=false){
  if(buf.byteLength<24||new DataView(buf).getUint32(0,true)!==0x46546c67)throw Error('Se necesita un GLB binario válido de Blender.')
  const mgr=new T.LoadingManager()
@@ -156,10 +160,10 @@ async function openGLB(buf,title,example=false){
  const root=gltf.scene;root.name=title.replace(/\.glb$/i,'')
  const helpers=[]
  if(root.getObjectByProperty('isBone',true))helpers.push(new T.SkeletonHelper(root))
- const d={root,title,example,helpers,clips:gltf.animations,mixer:new T.AnimationMixer(root),bytes:buf.byteLength,meta:gltf.asset.generator||'glTF 2.0'}
+ const d={digest:await sceneDigest(buf),root,title,example,helpers,clips:gltf.animations,mixer:new T.AnimationMixer(root),bytes:buf.byteLength,meta:gltf.asset.generator||'glTF 2.0'}
  library=false;$('query').value='';activate(d)
 }
-function nativeScene(buf,item,index){
+async function nativeScene(buf,item,index){
  const view=new DataView(buf);let at=0
  function u(){const v=view.getUint32(at,true);at+=4;return v}
  function float(){const v=view.getFloat32(at,true);at+=4;return v}
@@ -214,7 +218,7 @@ function nativeScene(buf,item,index){
   }
  }
  sample(0)
- return {item,root,title:item.name,index,clips:item.clips,helpers,sample,length,boneCount,frames}
+ return {digest:await sceneDigest(buf),item,root,title:item.name,index,clips:item.clips,helpers,sample,length,boneCount,frames}
 }
 const isObject=item=>item?.group==='Objeto'
 function choosePair(state,target){
@@ -263,7 +267,7 @@ async function kfmAction(mode,origin){
  const r=await fetch('/kfm?'+params,{method:'POST',headers:{'X-Bridge':'kfm'}})
  if(!r.ok)throw Error((await r.json()).error)
  const result=JSON.parse(decodeURIComponent(r.headers.get('X-KFM')))
- const d=nativeScene(await r.arrayBuffer(),doc.item,doc.clips.findIndex(c=>c.id===from))
+ const d=await nativeScene(await r.arrayBuffer(),doc.item,doc.clips.findIndex(c=>c.id===from))
  d.actor=doc.actor;d.kfm=state;d.transition=result
  d.title=doc.item.name+' · '+result.from+' → '+result.target
  activate(d,true);playing=true;updatePlay()
@@ -299,7 +303,7 @@ async function actorAction(action){
  const r=await fetch('/actor?'+args,{method:'POST',headers:{'X-Bridge':'actor'}})
  if(['exportNIF','exportKF'].includes(action)&&r.ok){
   const copy=JSON.parse(decodeURIComponent(r.headers.get('X-Actor-Copy')))
-  const d=nativeScene(await r.arrayBuffer(),doc.item,clip)
+  const d=await nativeScene(await r.arrayBuffer(),doc.item,clip)
   d.actor=doc.actor;d.actorCopy=copy;d.output=copy.output;d.title=doc.item.name+' · Copia '+(copy.kind||'NIF')
   activate(d,true)
   if(copy.kind==='KF')return toast(copy.tracks.length?copy.tracks.length+' pistas modificadas · KF verificado':'KF idéntico al original')
@@ -319,7 +323,7 @@ async function objectAction(action){
  const r=await fetch('/workshop?id='+item.id+'&action='+action,{method:'POST',headers:{'X-Bridge':'static'}})
  if(!r.ok)throw Error((await r.json()).error||'No se pudo ejecutar la operación.')
  if(action==='export'){
-  const d=nativeScene(await r.arrayBuffer(),item,0)
+  const d=await nativeScene(await r.arrayBuffer(),item,0)
   d.output=decodeURIComponent(r.headers.get('X-Output'))
   d.changed=Number(r.headers.get('X-Changed'))
   d.changes=JSON.parse(r.headers.get('X-Changes'))
@@ -338,16 +342,61 @@ async function openDMO(id,idx){
  const index=idx??Math.max(0,item.clips.findIndex(c=>c.id==='901101'))
  const r=await fetch('/view?id='+id+'&action='+(item.clips[index]?.id||'0'))
  if(!r.ok)throw Error((await r.json()).error)
- const d=nativeScene(await r.arrayBuffer(),item,index)
+ const d=await nativeScene(await r.arrayBuffer(),item,index)
  if(isObject(item))d.project=await fetch('/workshop?id='+id).then(r=>r.json())
  if(['Digimon','Tamer'].includes(item.group))d.actor=await fetch('/actor?id='+id+'&clip='+item.clips[index].id).then(r=>r.json())
  activate(d,idx!=null)
 }
 
+let rangeStart=0,rangeEnd=0
+const reviewRate=()=>parseInt($('fps').value,10)
+
+function showRange(){
+ const active=rangeStart>0||rangeEnd<duration
+ $('markA').querySelector('span').textContent=rangeStart.toFixed(2)
+ $('markB').querySelector('span').textContent=rangeEnd.toFixed(2)
+ $('clearRange').disabled=!active
+ $('interval').hidden=!active
+ $('interval').style.left=duration?100*rangeStart/duration+'%':'0'
+ $('interval').style.right=duration?100*(1-rangeEnd/duration)+'%':'0'
+}
+function pauseReview(){
+ if(playing){playing=false;updatePlay()}
+}
+function setBoundary(start){
+ if(!duration)return
+ pauseReview()
+ if(start?time>=rangeEnd:time<=rangeStart)return toast('El inicio A debe ser anterior al final B.')
+ if(start)rangeStart=time
+ else rangeEnd=time
+ showRange()
+}
+function stepFrame(direction){
+ if(!duration)return
+ pauseReview()
+ const position=time*reviewRate()
+ const index=direction>0?Math.floor(position+1e-7)+1:Math.ceil(position-1e-7)-1
+ seek(index/reviewRate())
+}
+function captureView(){
+ if(!doc)return
+ pauseReview()
+ const name=doc.title.replace(/[^a-z0-9_-]/gi,'_')+'-'+Math.round(time*1000)+'ms.png'
+ if(boxHelper.visible)boxHelper.update()
+ renderer.render(scene,camera)
+ renderer.domElement.toBlob(blob=>{
+  if(!blob)return toast('No se pudo generar la captura.')
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob);link.download=name;link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+ },'image/png')
+}
 function setClip(i){
  clip=i;playing=false;time=0
  const a=doc.clips[i]
  duration=doc.length??a?.duration??0
+ rangeStart=0;rangeEnd=duration;showRange()
+ for(const input of $('review').querySelectorAll('button:not(#clearRange),select,input'))input.disabled=!duration
  if(doc.mixer&&a){doc.mixer.stopAllAction();const act=doc.mixer.clipAction(a);act.setLoop(T.LoopOnce,1);act.clampWhenFinished=true;act.reset().play();doc.mixer.update(0)}
  const list=$('clip');list.replaceChildren()
  doc.clips.forEach((c,k)=>list.add(new Option(clipName(c),k)))
@@ -366,10 +415,12 @@ function seek(t){
  }
  doc?.sample?.(time)
  $('seek').value=duration?time/duration*10000:0;$('ruler').style.setProperty('--pct',$('seek').value/100+'%')
+ $('frameNumber').max=Math.ceil(duration*reviewRate()-1e-6)
+ $('frameNumber').value=time===duration?Math.ceil(duration*reviewRate()-1e-6):Math.floor(time*reviewRate()+1e-6)
  $('time').textContent=time.toFixed(2)+' / '+duration.toFixed(2)+' s'
 }
 function updatePlay(){$('play').innerHTML=icon(playing?'pause':'play');icons()}
-function toggle(){if(!duration)return;if(time>=duration)seek(0);playing=!playing;updatePlay()}
+function toggle(){if(!duration)return;if(!playing&&(time<rangeStart||time>=rangeEnd))seek(rangeStart);playing=!playing;updatePlay()}
 function select(obj){
  selected=obj===doc.root?null:obj;checking=false
  boxHelper.visible=!!selected&&selected.visible&&!new T.Box3().setFromObject(selected).isEmpty()
@@ -423,6 +474,9 @@ function renderProps(){
  const note=(t,p,w=false)=>section('<div class="notice '+(w?'warn':'')+'"><strong>'+icon(w?'triangle-alert':'circle-check')+esc(t)+'</strong>'+esc(p)+'</div>')
  let html=''
  if(checking){
+  if(duration)html+=section(title('Revisión de animación')+
+   '<div class="workshop"><button id="restoreReview"><i data-lucide="file-input"></i>Abrir informe JSON</button></div>'+
+   '<div class="notice">Recuperá el tramo, cuadro y velocidad de esta misma acción.</div>')
   html+=note('Lectura completada',fmt(s.meshes)+' mallas y '+fmt(s.triangles)+' triángulos en la vista previa.')
   html+=note('Alcance de la prueba',item?'Se muestran los mapas base disponibles y las transformaciones del actor. Faltan efectos, iluminación del cliente y mapas secundarios.':'Se revisaron normales, UV de mapas base, escala reflejada y recuento de vértices. No se ha convertido a NIF.',true)
   for(const [name,issue] of issues)html+=note(name||'Malla',issue,true)
@@ -489,6 +543,7 @@ function renderProps(){
   }
  }
  props.innerHTML=html;icons()
+ if($('restoreReview'))$('restoreReview').onclick=()=>$('reviewFile').click()
  for(const b of props.querySelectorAll('[data-kfm]'))b.onclick=()=>request(()=>kfmAction(b.dataset.kfm))
  if($('kfmTarget')){
   $('kfmFrom').onchange=e=>{const origin=e.target.value;e.target.value=doc.kfm.from;request(()=>kfmAction('edit',origin))}
@@ -500,11 +555,39 @@ function renderProps(){
  for(const b of props.querySelectorAll('[data-actor]'))b.onclick=()=>request(()=>actorAction(b.dataset.actor))
  for(const b of props.querySelectorAll('[data-workshop]'))b.onclick=()=>request(()=>objectAction(b.dataset.workshop))
 }
+async function restoreReview(file){
+ if(!file||!duration)return
+ const current=doc,index=clip
+ if(file.size>16*1024*1024)return toast('El informe supera 16 MB.')
+ let r
+ try{r=JSON.parse(await file.text())?.revision}
+ catch{return toast('El archivo no contiene JSON válido.')}
+ if(current!==doc||index!==clip||!r||r.huella!==doc.digest||r.indice!==clip||r.duracion!==duration)
+  return toast('El informe no corresponde a esta escena y acción.')
+ const {inicio,fin,segundos,fps,velocidad,repetir}=r
+ if(![inicio,fin,segundos].every(Number.isFinite)||inicio<0||inicio>=fin||fin>duration||
+    segundos<0||segundos>duration||![24,25,30,60].includes(fps)||
+    ![.25,.5,1,2].includes(velocidad)||typeof repetir!=='boolean')
+  return toast('El informe contiene valores de revisión inválidos.')
+ pauseReview()
+ rangeStart=inicio;rangeEnd=fin;repeat=repetir
+ $('fps').value=fps+' fps'
+ $('speed').value=Array.from($('speed').options).find(o=>Number(o.value)===velocidad).value
+ $('loop').classList.toggle('picked',repeat)
+ showRange();seek(segundos);dirty=true
+ toast('Revisión restaurada.')
+}
+$('reviewFile').onchange=e=>{
+ const file=e.target.files[0]
+ e.target.value=''
+ restoreReview(file)
+}
 function report(){
  if(!doc)return
  const nodes=[]
  doc.root.traverse(o=>nodes.push({name:o.name,type:o.type,parent:o.parent===scene?null:o.parent?.name,visible:o.visible,vertices:o.geometry?.attributes.position?.count,mapaBase:o.baseMaterial?.map?{nombre:o.baseMaterial.map.name,origen:o.baseMaterial.map.userData.source,ancho:o.baseMaterial.map.image.width,alto:o.baseMaterial.map.image.height}:undefined,materials:[o.baseMaterial||o.material].flat().filter(Boolean).map(m=>m.name)}))
  const data={archivo:doc.title,origen:doc.item||doc.meta,validacionCliente:'pendiente',mediciones:{...doc.stats,materials:doc.stats.materials.map(m=>m.name),bones:doc.boneCount||doc.stats.bones},animaciones:doc.clips.map(c=>({nombre:clipName(c),duracion:c.duration})),nodos:nodes}
+ if(duration)data.revision={huella:doc.digest,indice:clip,duracion:duration,accion:$('clip').selectedOptions[0]?.textContent,segundos:time,cuadro:Number($('frameNumber').value),fps:reviewRate(),inicio:rangeStart,fin:rangeEnd,repetir:repeat,velocidad:Number($('speed').value)}
  if(doc.transition)data.transicionKFM=doc.transition
  if(doc.actor?.motion?.stats)data.accionBlender=doc.actor.motion.stats
  if(doc.actor?.stats)data.esqueletoBlender=doc.actor.stats
@@ -526,10 +609,24 @@ $('report').onclick=report;$('example').onclick=loadExample
 window.ondragover=e=>{e.preventDefault();$('drop').hidden=false}
 window.ondragleave=e=>{if(!e.relatedTarget)$('drop').hidden=true}
 window.ondrop=e=>{e.preventDefault();$('drop').hidden=true;fromFile(e.dataTransfer.files[0])}
-$('play').onclick=toggle;$('previous').onclick=()=>seek(0)
+$('play').onclick=toggle;$('previous').onclick=()=>{pauseReview();seek(rangeStart)}
+$('capture').onclick=captureView
+$('backFrame').onclick=()=>stepFrame(-1)
+$('nextFrame').onclick=()=>stepFrame(1)
+$('markA').onclick=()=>setBoundary(true)
+$('markB').onclick=()=>setBoundary(false)
+$('clearRange').onclick=()=>{rangeStart=0;rangeEnd=duration;showRange()}
+$('fps').onchange=()=>seek(time)
+$('frameNumber').onfocus=pauseReview
+$('frameNumber').onchange=e=>{
+ pauseReview()
+ const frame=e.target.valueAsNumber
+ seek(Number.isFinite(frame)?Math.round(frame)/reviewRate():time)
+}
+$('frameNumber').onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
 $('loop').onclick=()=>{repeat=!repeat;$('loop').classList.toggle('picked',repeat)}
 $('clip').onchange=e=>{const i=+e.target.value;if(doc.item){e.target.value=clip;request(()=>openDMO(doc.item.id,i))}else setClip(i);renderProps()}
-$('seek').oninput=e=>seek(duration*e.target.value/10000)
+$('seek').oninput=e=>{pauseReview();seek(duration*e.target.value/10000)}
 $('fit').onclick=()=>frame(selected||doc?.root)
 $('full').onclick=()=>document.querySelector('.work').classList.toggle('wide')
 $('grid').onclick=()=>{$('grid').classList.toggle('picked',grid.visible=!grid.visible)}
@@ -544,6 +641,9 @@ window.onkeydown=e=>{
  if(e.target.matches('input,select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.key.toLowerCase()
  if(k===' '){e.preventDefault();if(!e.repeat)toggle()}
+ if(k==='arrowleft'||k==='arrowright'){e.preventDefault();stepFrame(k==='arrowleft'?-1:1)}
+ if(k==='i'||k==='o')setBoundary(k==='i')
+ if(k==='p'&&!e.repeat)captureView()
  if(k==='f')$('fit').click()
  if(k==='w')$(wire?'solid':'wire').click()
  if(k==='g')$('grid').click()
@@ -569,7 +669,7 @@ function tick(now){
  if(playing&&!dirty&&now-last<(software?66:16)){requestAnimationFrame(tick);return}
  dirty=false
  const dt=Math.min(.25,(now-last)/1000);last=now
- if(playing){let next=time+dt*Number($('speed').value);if(next>=duration){if(repeat)next%=duration;else{playing=false;updatePlay()}}seek(next)}
+ if(playing){let next=time+dt*Number($('speed').value);if(next>=rangeEnd){if(repeat&&rangeEnd>rangeStart)next=rangeStart+(next-rangeStart)%(rangeEnd-rangeStart);else{next=rangeEnd;pauseReview()}}seek(next)}
  controls.update();if(boxHelper.visible)boxHelper.update()
  drawAxis();renderer.render(scene,camera);requestAnimationFrame(tick)
 }

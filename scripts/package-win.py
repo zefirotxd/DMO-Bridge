@@ -71,7 +71,7 @@ def build():
         (app / 'LEEME.txt').write_text(
             f'DMO Bridge {VERSION} para Windows x64\n\n'
             'Extraé toda la carpeta y abrí DMO-Bridge.exe. Usá Chrome o Edge con WebGL.\n'
-            'Presioná Espacio para animar Baliza o arrastrá un GLB autocontenido.\n'
+            'Espacio reproduce Baliza. Flechas cambian de cuadro. I y O marcan el tramo. P guarda PNG.\n'
             'Este paquete incluye el visor y Node.js. Para el laboratorio v487 usá el\n'
             'código fuente y seguí docs/INSTALACION.md.\n', encoding='utf-8-sig')
         for test in ['textures', 'viewer']:

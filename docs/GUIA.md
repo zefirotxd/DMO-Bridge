@@ -1,4 +1,4 @@
-# Guía de uso de DMO Bridge 0.11
+# Guía de uso de DMO Bridge 0.12
 
 [Inicio](../README.md) · [Instalación](INSTALACION.md) · [Arquitectura](ARQUITECTURA.md)
 
@@ -11,6 +11,16 @@
 5. El panel Diagnóstico enumera las comprobaciones iniciales. Informe descarga un JSON de la escena actual. No certifica el comportamiento del juego.
 
 Usá clic izquierdo y arrastre para orbitar, rueda para acercar y botón derecho para desplazar. F encuadra la selección, W alterna el alambre, G alterna la cuadrícula, / abre la búsqueda y Escape sale de la vista ampliada.
+
+## Revisión de animaciones
+
+1. Elegí una acción y fijá la frecuencia de revisión en 24, 25, 30 o 60 fps. La cuenta empieza en cero. Cambiar los fps modifica el paso del visor y conserva el tiempo de la animación. Los cuadros intermedios pueden estar interpolados.
+2. Con la reproducción en pausa, usá las flechas izquierda y derecha o escribí un cuadro y pulsá Enter. El último paso puede ser más corto cuando la duración no coincide con un cuadro entero.
+3. Marcá el inicio **A** con **I** y el final **B** con **O**. El tramo aparece resaltado en la regla. Espacio reproduce la selección y el botón de repetición decide si vuelve a A o se detiene en B. Podés arrastrar el cursor fuera del tramo para redefinirlo. El botón de restablecer borra ambos límites. Cambiar de acción también los reinicia.
+4. Pulsá **P** o la cámara para pausar y descargar un PNG del lienzo 3D con fondo transparente. Incluye la cuadrícula, los huesos y el recuadro de selección cuando están visibles. Ocultalos antes de capturar si querés una imagen limpia.
+5. Usá **Informe** para guardar la revisión. Volvé a abrir la misma escena y acción y elegí **Diagnóstico → Abrir informe JSON**. La escena debe coincidir byte por byte con el GLB o la previsualización nativa original. Se restauran posición, límites, fps, velocidad y repetición en pausa. La cámara y la selección de mallas quedan como están. Los informes antiguos sin revisión y los archivos de más de 16 MB no se pueden restaurar.
+
+Los atajos de letras y flechas se usan fuera de campos de texto y selectores. La revisión no escribe cambios en las animaciones originales.
 
 ## Crear un proyecto de personaje y editar varias transiciones
 
