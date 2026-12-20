@@ -1,0 +1,38 @@
+# DMO Bridge
+
+[![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
+**0.11.0 · Windows · Experimental**
+
+Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
+
+![Visor de DMO Bridge con la escena animada Baliza](Vista-previa.png)
+
+## Primer inicio
+
+Usá Windows, Git, Node.js 26 con npm y Chrome o Edge con WebGL. La cuenta de GitHub debe tener acceso al repositorio privado.
+
+```powershell
+git clone https://github.com/zefirotxd/DMO-Bridge.git
+cd DMO-Bridge
+npm ci
+npm test
+npm start
+```
+
+Presioná **Espacio** para animar Baliza. Hacé doble clic en una pieza de la jerarquía para encuadrarla. También podés arrastrar un GLB autocontenido de hasta 150 MB.
+
+Para abrir el visor sin consultar el catálogo, ejecutá `npm run demo` y abrí la dirección que aparece en la terminal. Cerrá el servidor con Ctrl+C.
+
+## Elegí el recorrido
+
+| Objetivo | Qué necesitás | Guía |
+| --- | --- | --- |
+| Ver un GLB o probar Baliza | Instalación básica | [Primer recorrido](docs/GUIA.md#primer-recorrido) |
+| Explorar el catálogo v487 | Pack01, cinco índices locales y lector nativo para la vista 3D | [Laboratorio](docs/INSTALACION.md#laboratorio-v487) |
+| Editar objetos, esqueletos y acciones | Laboratorio y Blender 3.6 | [Flujos de edición](docs/GUIA.md) |
+| Entender las diferencias entre objetos, tamers y Digimon | Informes incluidos | [Investigación](docs/investigacion/README.md) |
+| Desarrollar y probar cambios | Código fuente y pruebas según el módulo | [Arquitectura](docs/ARQUITECTURA.md) · [Contribuir](CONTRIBUTING.md) |
+
+**Límite de la versión**. El editor trabaja con copias y lee Pack01 sin modificarlo. La comprobación dentro del cliente sigue pendiente. El repositorio excluye el cliente, el SDK propietario, los índices extraídos, proyectos personales y ejecutables.
+
+[Instalación completa](docs/INSTALACION.md) · [Cambios](CHANGELOG.md) · [Seguridad](SECURITY.md)
