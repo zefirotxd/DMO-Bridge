@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DMO Bridge</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"/three.module.js","three/addons/":"/addons/"}}</script>
+<script src="/icons.js"></script></head>
+<body>
+<header>
+ <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#60ecd0" stroke-width="2.8" stroke-linejoin="round"><path d="M4 10 17 3l14 8-13 8-7-4 13-8M4 10v15l14 8V19M31 11v14l-7 4v-9M11 15v7l7 4"/></svg>DMO <b>Bridge</b></div>
+ <div class="crumb"><i data-lucide="folder-open"></i><span id="source">Ejemplos</span><i data-lucide="chevron-right"></i><strong id="filename">Baliza.glb</strong></div>
+ <div class="actions"><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
+ <input id="file" type="file" accept=".glb" hidden>
+</header>
+<main>
+<aside class="left">
+ <nav><button id="sceneTab" class="on"><i data-lucide="layers-3"></i>Escena</button><button id="dmoTab"><i data-lucide="database"></i>DMO</button></nav>
+ <div class="search"><i data-lucide="search"></i><input id="query" placeholder="Buscar objeto…" autocomplete="off"><kbd>/</kbd></div>
+ <div id="groups" hidden><select id="group"><option value="">Todos los recursos</option><option>Digimon</option><option>Tamer</option><option>Npc</option><option>Objeto</option><option value="candidates">Candidatos a edición</option><option value="multi">Varias mallas editables</option></select></div>
+ <div id="tree" class="scroll"></div>
+ <div id="treefoot"></div>
+</aside>
+<section class="work">
+ <div id="stage">
+  <div id="screen"></div>
+  <div class="float"><div class="toolset">
+   <button id="solid" class="picked" title="Superficies"><i data-lucide="box"></i></button><button id="wire" title="Alambre (W)"><i data-lucide="hexagon"></i></button><button id="maps" hidden title="Mostrar u ocultar texturas DMO" aria-label="Texturas DMO"><i data-lucide="image"></i></button><button id="bones" title="Esqueleto"><i data-lucide="bone"></i></button></div>
+   <div class="toolset"><button id="grid" class="picked" title="Cuadrícula (G)"><i data-lucide="grid-3x3"></i></button><button id="fit" title="Encuadrar (F)"><i data-lucide="scan"></i></button><button id="full" title="Ampliar visor"><i data-lucide="maximize-2"></i></button></div>
+  </div>
+  <canvas id="axis" width="176" height="176"></canvas>
+  <div class="viewlabel"><span id="perspective">Perspectiva</span> <span id="viewmode">Materiales</span></div>
+  <div id="toast" hidden></div><div id="drop" hidden>Soltá un archivo GLB para abrirlo</div>
+ </div>
+ <div class="timeline">
+  <div class="transport"><button id="previous" title="Volver al inicio"><i data-lucide="skip-back"></i></button><button id="play" title="Reproducir o pausar (espacio)"><i data-lucide="play"></i></button><button id="loop" class="picked" title="Repetir"><i data-lucide="repeat-2"></i></button><select id="clip" aria-label="Animación"></select><span class="stretch"></span><select id="speed" aria-label="Velocidad"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select><span id="time"></span></div>
+  <div id="ruler"><div id="marks"></div><input id="seek" aria-label="Posición de animación" type="range" min="0" max="10000" value="0"></div>
+ </div>
+</section>
+<aside class="right"><nav><button id="propsTab" class="on">Inspector</button><button id="checkTab">Diagnóstico <span id="issuecount"></span></button></nav><div id="properties" class="scroll"></div></aside>
+</main>
+<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.11.0</span></footer>
+<script type="module" src="/app.js"></script>
+</body></html>

@@ -1,0 +1,84 @@
+import {kfmEditor} from './kfm.mjs'
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {spawn} from 'node:child_process'
+import {catalog} from './catalog.mjs'
+import {workshop} from './workshop.mjs'
+process.chdir(path.dirname(fileURLToPath(import.meta.url)))
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary'}
+const routes={'/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
+for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
+for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
+let db,why,heartbeat=Date.now()
+if(process.argv.includes('--demo'))why='Modo de demostración. Importá un GLB o usá Baliza.'
+else try{db=catalog()}catch(e){why='No se pudo abrir el catálogo local. Revisá Pack01 y los informes v487.';console.error(e.message)}
+if(db&&fs.existsSync('objetos.json')){
+ const checked=new Map(JSON.parse(fs.readFileSync('objetos.json','utf8')).filter(x=>!x.reason).map(x=>[x.nif,x.meshes]))
+ for(const x of db.list)if(x.group==='Objeto')x.candidate=checked.get(x.nif)||0
+}
+const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
+const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
+const server=http.createServer(async(req,res)=>{
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+ res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob: data:; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+ res.setHeader('Cache-Control','no-store')
+ const json=(data,code=200)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data))}
+ if(req.headers.host!==server.address().address+':'+server.address().port||req.headers['sec-fetch-site']==='cross-site')return json({},403)
+ try{
+  const url=new URL(req.url,'http://127.0.0.1')
+  const object=db?.items.get(url.searchParams.get('id'))
+  if(url.pathname==='/kfm'&&manager){
+   const from=url.searchParams.get('from')
+   if(req.method==='GET')return json(await manager(object,from))
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='kfm')return json({},403)
+   const param=k=>url.searchParams.get(k)
+   if(!param('seconds')||!['preview','save','project'].includes(param('mode')))return json({error:'Faltan parámetros.'},422)
+   const {buffer,...details}=await manager(object,from,{target:param('target'),seconds:Number(param('seconds')),swap:param('swap')==='true',save:param('mode')==='save',previous:JSON.parse(param('previous')||'[]'),project:param('mode')==='project',useCopies:param('useCopies')==='true'})
+   res.writeHead(200,{'Content-Type':'application/octet-stream','X-KFM':encodeURIComponent(JSON.stringify(details))})
+   return res.end(buffer)
+  }
+  if(url.pathname==='/actor'&&lab){
+   if(req.method==='GET')return json(await lab.actorState(object,url.searchParams.get('clip')??undefined))
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='actor')return json({},403)
+   const result=await lab.actorJob(url.searchParams.get('action'),object,url.searchParams.get('clip'))
+   if(!result.buffer)return json(result)
+   const {buffer,...details}=result
+   res.writeHead(200,{'Content-Type':'application/octet-stream','X-Actor-Copy':encodeURIComponent(JSON.stringify(details))})
+   return res.end(buffer)
+  }
+  if(url.pathname==='/workshop'&&object?.group!=='Objeto')return json({error:'Objeto no válido'},422)
+  if(req.method==='POST'&&url.pathname==='/workshop'&&lab){
+   if(req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='static')return json({},403)
+   const result=await lab.job(url.searchParams.get('action'),object)
+   if(!result.buffer)return json(result)
+   res.writeHead(200,{'Content-Type':'application/octet-stream','X-Output':encodeURIComponent(result.output),'X-Changed':result.changed,'X-Changes':JSON.stringify(result.changes)})
+   return res.end(result.buffer)
+  }
+  if(req.method!=='GET')return json({},405)
+  if(url.pathname==='/workshop'&&lab)return json(await lab.state(object))
+  if(url.pathname==='/ping'){heartbeat=Date.now();return json({ok:true})}
+  if(url.pathname==='/list')return json({items:db?.list||[],error:why})
+  const id=url.searchParams.get('id')
+  if(url.pathname==='/item'&&db?.items.has(id))return json(db.items.get(id))
+  if(url.pathname==='/view'&&db){
+   const buffer=await db.preview(id,url.searchParams.get('action'))
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(buffer)
+  }
+  const file=routes[url.pathname]
+  if(!Object.hasOwn(routes,url.pathname)||!fs.existsSync(file))return json({error:'No encontrado'},404)
+  res.writeHead(200,{'Content-Type':types[path.extname(file)]});fs.createReadStream(file).pipe(res)
+ }catch(e){json({error:e.message},422)}
+})
+server.listen(Number(process.env.BRIDGE_PORT||0),'127.0.0.1',()=>{
+ const url='http://127.0.0.1:'+server.address().port
+ console.log(url)
+ if(process.argv.includes('--app')){
+  const chrome=[process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA].flatMap(p=>['Google/Chrome/Application/chrome.exe','Microsoft/Edge/Application/msedge.exe'].map(c=>path.join(p||'',c))).find(x=>fs.existsSync(x))
+  if(chrome)spawn(chrome,['--app='+url,'--window-size=1460,940','--no-first-run','--no-default-browser-check','--user-data-dir='+path.join(process.env.LOCALAPPDATA,'DMO-Bridge','Visor')],{stdio:'ignore',detached:true}).unref()
+  else spawn('rundll32.exe',['url.dll,FileProtocolHandler',url],{stdio:'ignore'}).unref()
+  setInterval(()=>{if(Date.now()-heartbeat>180000)process.exit(0)},30000)
+ }
+})
