@@ -1,0 +1,25 @@
+name: Verificación
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  viewer:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verificar sintaxis
+        shell: pwsh
+        run: |
+          foreach ($file in (git ls-files '*.mjs' '*.js')) {
+            node --check $file
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -m compileall -q blender examples
+      - run: npm test
+      - run: npm run build:launcher
