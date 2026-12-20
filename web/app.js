@@ -438,7 +438,10 @@ function renderTree(){
   for(const x of list.slice(0,filterLimit)){
    const el=document.createElement('div');el.className='row'+(doc?.item?.id===x.id?' active':'')
    el.title=x.nif;el.innerHTML=icon(x.group==='Objeto'?'box':x.group==='Tamer'?'user-round':'hexagon')+'<span>'+esc(x.name)+'</span><small>'+esc(x.instance||x.id)+'</small>'
-   el.onclick=()=>request(()=>openDMO(x.id));tree.append(el)
+   el.onclick=()=>{
+    if(environment?.checks.find(c=>c.label==='Vista 3D')?.ok===false)return $('environment').click()
+    request(()=>openDMO(x.id))
+   };tree.append(el)
   }
   if(list.length>filterLimit){const more=document.createElement('button');more.textContent='Mostrar más';more.onclick=()=>{filterLimit+=100;renderTree()};tree.append(more)}
   if(!list.length)tree.innerHTML+='<div class="empty">'+esc(dbError||'Sin coincidencias')+'</div>'
@@ -674,6 +677,26 @@ function tick(now){
  drawAxis();renderer.render(scene,camera);requestAnimationFrame(tick)
 }
 icons();requestAnimationFrame(tick)
+let environment
+$('environment').onclick=async()=>{
+ const body=$('labDetails')
+ body.textContent='Consultando el estado…'
+ $('labDialog').showModal()
+ try{
+  const state=environment||await fetch('/environment').then(r=>r.json())
+  const checks=state.checks.map(c=>'<div class="check"><div class="line">'+esc(c.label)+
+   (c.ok?'<span>Detectado</span>':'<span class="missing">Pendiente</span>')+'</div>'+
+   (c.ok?'':'<p>'+esc(c.hint)+'</p>')+'</div>').join('')
+  body.innerHTML=state.mode==='demo'?
+   '<strong>Visor independiente</strong><p>'+ (state.invalid?'La ruta guardada no es válida. ':'')+'Podés trabajar con GLB sin conectar el laboratorio.</p>'+
+   '<ol><li>Abrí <b>Configurar laboratorio.cmd</b> en la carpeta de la aplicación.</li><li>Elegí la carpeta que contiene <b>client</b> e <b>Investigacion-DMO-v487</b>.</li><li>Con el SDK local y Visual Studio 2022, ejecutá <b>Compilar herramientas.cmd</b>.</li><li>Reiniciá la app en modo normal y volvé a DMO.</li></ol>':
+   '<strong>'+fmt(state.count)+' recursos en el catálogo</strong><p>Se comprueba la presencia de los componentes al iniciar. Reiniciá tras cambiar la configuración.</p>'+checks
+ }catch{body.textContent='No se pudo consultar el servicio local.'}
+}
+fetch('/environment').then(r=>r.json()).then(state=>{
+ environment=state
+ $('environment').querySelector('span').textContent=state.mode==='demo'?'Conectar laboratorio':'Estado del laboratorio'
+}).catch(()=>{})
 fetch('/list').then(r=>r.json()).then(r=>{db=r.items;dbError=r.error;if(library)renderTree()})
 setInterval(()=>fetch('/ping').catch(()=>{$('state').textContent='Sin conexión local'}),20000)
 loadExample()

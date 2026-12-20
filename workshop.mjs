@@ -8,7 +8,7 @@ import {promisify} from 'node:util'
 import {createHash} from 'node:crypto'
 import {decode} from './web/textures.js'
 const run=promisify(execFile)
-const blender=process.env.BRIDGE_BLENDER||'C:/Program Files/Blender Foundation/Blender 3.6/blender.exe'
+import {blender} from './environment.mjs'
 const script=path.resolve('blender/truck.py')
 const sdk=path.resolve('native/truck.exe')
 const reader=path.resolve('native/reader.exe')

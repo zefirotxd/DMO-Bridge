@@ -31,6 +31,7 @@ flowchart LR
 
 | Método | Ruta | Uso |
 | --- | --- | --- |
+| GET | `/environment` | Componentes detectados, sin exponer rutas locales ni permitir cambios de configuración |
 | GET | `/ping`, `/list` | Actividad de la ventana y estado del catálogo |
 | GET | `/item`, `/view` | Ficha y previsualización de una entrada |
 | GET | `/workshop` | Estado de un objeto |

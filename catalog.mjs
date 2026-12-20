@@ -2,9 +2,9 @@ import {attachMaps} from './maps.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {execFile} from 'node:child_process'
-const base='../Investigacion-DMO-v487/'
+import {tables,indexFile,packFile} from './environment.mjs'
 function table(name) {
- return fs.readFileSync(base+name+'.tsv','utf8').trimEnd().split(/\r?\n/).slice(1).map(x=>x.split('\t'))
+ return fs.readFileSync(path.join(tables,name+'.tsv'),'utf8').trimEnd().split(/\r?\n/).slice(1).map(x=>x.split('\t'))
 }
 function key(name){
  let h=5381
@@ -12,8 +12,8 @@ function key(name){
  return h
 }
 export function catalog(){
- const data=fs.readFileSync('../client/Data/pack01.hf')
- const size=fs.statSync('../client/Data/pack01.pf').size
+ const data=fs.readFileSync(indexFile)
+ const size=fs.statSync(packFile).size
  if(data.readUInt32LE(0)!==16||data.length!==8+data.readUInt32LE(4)*24)throw Error('Índice de Pack01 incompatible')
  const index=new Map()
  for(let i=8;i<data.length;i+=24){
@@ -67,7 +67,7 @@ export function catalog(){
   const errors={3:'No se pudo leer Pack01',5:'No se pudo cargar el modelo',6:'La acción no pudo activarse',7:'No se pudo abrir una pieza',8:'No hay triángulos visibles',9:'Modelo demasiado grande para la vista previa',11:'Particiones de piel incompatibles',24:'El SDK no completó la transición seleccionada.'}
   pending++
   return new Promise((resolve,reject)=>{
-   const child=execFile('native/reader.exe',[item.kfm||item.nif,action,...item.parts,...(rig?[rig==='layout'?'--layout':rig==='clip'?'--clip':'--rig']:[])],{env:{...process.env,BRIDGE_COPIES:copies||'',BRIDGE_TARGET:kfm?.target||'',BRIDGE_LENGTH:String(kfm?.duration||0)},encoding:'buffer',timeout:20000,maxBuffer:96*1024*1024,windowsHide:true},(err,buf)=>{
+   const child=execFile('native/reader.exe',[item.kfm||item.nif,action,...item.parts,...(rig?[rig==='layout'?'--layout':rig==='clip'?'--clip':'--rig']:[])],{env:{...process.env,BRIDGE_PACK:packFile,BRIDGE_COPIES:copies||'',BRIDGE_TARGET:kfm?.target||'',BRIDGE_LENGTH:String(kfm?.duration||0)},encoding:'buffer',timeout:20000,maxBuffer:96*1024*1024,windowsHide:true},(err,buf)=>{
     pending--
     if(err||buf.length<20||buf.readUInt32LE(0)!==(rig==='layout'?0x3159414c:rig?0x31474952:0x324f4d44))return reject(Error(errors[err?.code]||'El SDK no completó la lectura de este recurso'))
     if(rig)return resolve(buf)
@@ -80,7 +80,7 @@ export function catalog(){
   if(!item||items.get(item.id)!==item)throw Error('Seleccioná un objeto del catálogo.')
   const [offset,length]=file(index===-1?item.kfm:kf?item.clips.find(c=>c.id===kf).kf:[item.nif,...item.parts][index])
   if(length>16777216)throw Error('El NIF supera los 16 MB.')
-  const bytes=Buffer.alloc(length),fd=fs.openSync('../client/Data/pack01.pf','r')
+  const bytes=Buffer.alloc(length),fd=fs.openSync(packFile,'r')
   try{if(fs.readSync(fd,bytes,0,length,offset)!==length)throw Error('Lectura incompleta')}finally{fs.closeSync(fd)}
   return bytes
  }
@@ -92,7 +92,7 @@ export function catalog(){
    if(maps.has(key))return
    const entry=/^[a-z0-9_ .()-]+\.(dds|tga)$/i.test(name)&&file(path.win32.join(path.win32.dirname(item.nif),name))
    if(!entry||entry[1]>16777216){maps.set(key,{name});return}
-   const [offset,length]=entry,bytes=Buffer.alloc(length),fd=fs.openSync('../client/Data/pack01.pf','r')
+   const [offset,length]=entry,bytes=Buffer.alloc(length),fd=fs.openSync(packFile,'r')
    try{if(fs.readSync(fd,bytes,0,length,offset)!==length)throw Error('Textura incompleta.')}finally{fs.closeSync(fd)}
    maps.set(key,{name,bytes})
   })

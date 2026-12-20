@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
+import {enabled,diagnostics} from './environment.mjs'
 import {catalog} from './catalog.mjs'
 import {workshop} from './workshop.mjs'
 process.chdir(path.dirname(fileURLToPath(import.meta.url)))
@@ -12,12 +13,15 @@ const routes={'/textures.js':'web/textures.js','/':'web/index.html','/app.js':'w
 for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
-if(process.argv.includes('--demo'))why='Modo de demostración. Importá un GLB o usá Baliza.'
+if(!enabled)why='Modo de demostración. Importá un GLB o usá Baliza.'
 else try{db=catalog()}catch(e){why='No se pudo abrir el catálogo local. Revisá Pack01 y los informes v487.';console.error(e.message)}
-if(db&&fs.existsSync('objetos.json')){
+let scanned=false
+if(db&&fs.existsSync('objetos.json'))try{
  const checked=new Map(JSON.parse(fs.readFileSync('objetos.json','utf8')).filter(x=>!x.reason).map(x=>[x.nif,x.meshes]))
  for(const x of db.list)if(x.group==='Objeto')x.candidate=checked.get(x.nif)||0
-}
+ scanned=true
+}catch{console.warn('Índice de objetos inválido. Volvé a indexar para activar los filtros.')}
+const status=diagnostics(db,scanned)
 const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
 const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
 const server=http.createServer(async(req,res)=>{
@@ -60,6 +64,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method!=='GET')return json({},405)
   if(url.pathname==='/workshop'&&lab)return json(await lab.state(object))
   if(url.pathname==='/ping'){heartbeat=Date.now();return json({ok:true})}
+  if(url.pathname==='/environment')return json(status)
   if(url.pathname==='/list')return json({items:db?.list||[],error:why})
   const id=url.searchParams.get('id')
   if(url.pathname==='/item'&&db?.items.has(id))return json(db.items.get(id))

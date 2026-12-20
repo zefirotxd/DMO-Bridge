@@ -1,7 +1,7 @@
 # DMO Bridge
 
 [![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
-**0.12.0 · Windows · Experimental**
+**0.13.0 · Windows · Experimental**
 
 Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
 
@@ -9,7 +9,9 @@ Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de 
 
 ## Descarga para Windows x64
 
-[Descargá el visor portátil 0.12.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.12.0/DMO-Bridge-0.12.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. El paquete trae Node.js y arranca en modo demo. Para trabajar con el catálogo y Blender usá el código fuente.
+[Descargá el visor portátil 0.13.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.13.0/DMO-Bridge-0.13.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. Podés usarlo directamente o ejecutar **Instalar.cmd** para crear una instalación por usuario. El visor incluye Node.js y funciona sin el cliente.
+
+Para activar el catálogo y las herramientas de Blender, seguí la [configuración del laboratorio](docs/INSTALACION.md#activar-el-laboratorio-desde-el-zip). La pestaña **DMO** muestra el estado de cada componente.
 
 ## Revisar una animación
 

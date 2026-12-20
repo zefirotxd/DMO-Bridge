@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {packFile} from './environment.mjs'
 import path from 'node:path'
 
 // Adjunta únicamente imágenes citadas por las superficies del NIF cargado.
@@ -29,7 +30,7 @@ export function attachMaps(buf,item,file,collect){
    }
    if(size<18||size>budget||size>16777216)continue
    const bytes=Buffer.alloc(8+Math.ceil(size/4)*4)
-   fd??=fs.openSync('../client/Data/pack01.pf','r')
+   fd??=fs.openSync(packFile,'r')
    if(fs.readSync(fd,bytes,8,size,offset)!==size)continue
    const dds=/\.dds$/i.test(name)
    if(dds&&(size<128||bytes.toString('ascii',8,12)!=='DDS '))continue

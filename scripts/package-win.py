@@ -19,8 +19,11 @@ DMO-Bridge.exe server.mjs actor-export.mjs catalog.mjs kf-export.mjs kfm.mjs
 maps.mjs project.mjs workshop.mjs web/app.js web/index.html web/style.css
 web/textures.js examples/Baliza.glb docs/GUIA.md docs/INSTALACION.md
 docs/ARQUITECTURA.md README.md CHANGELOG.md SECURITY.md Vista-previa.png
-tests/viewer.mjs tests/textures.mjs
-""".split()
+tests/viewer.mjs tests/textures.mjs tests/scan.mjs environment.mjs scripts/local.mjs
+native/build.cmd native/reader.cpp native/kf.cpp native/kfm.cpp native/material.h
+native/rig.h native/truck.cpp blender/actor.py blender/export_actor.py
+blender/export_kf.py blender/skin_data.py blender/truck.py Instalar.cmd
+""".split() + ['Configurar laboratorio.cmd', 'Compilar herramientas.cmd', 'Indexar objetos.cmd']
 VENDOR = """
 lucide/LICENSE lucide/dist/umd/lucide.min.js three/LICENSE three/package.json
 three/build/three.module.js three/build/three.core.js
@@ -72,10 +75,15 @@ def build():
             f'DMO Bridge {VERSION} para Windows x64\n\n'
             'Extraé toda la carpeta y abrí DMO-Bridge.exe. Usá Chrome o Edge con WebGL.\n'
             'Espacio reproduce Baliza. Flechas cambian de cuadro. I y O marcan el tramo. P guarda PNG.\n'
-            'Este paquete incluye el visor y Node.js. Para el laboratorio v487 usá el\n'
-            'código fuente y seguí docs/INSTALACION.md.\n', encoding='utf-8-sig')
+            'Para instalar en tu cuenta de Windows ejecutá Instalar.cmd.\n'
+            'Para activar el laboratorio usá Configurar laboratorio.cmd y Compilar herramientas.cmd.\n'
+            'Consultá docs/INSTALACION.md. El SDK y los datos de v487 se obtienen por separado.\n', encoding='utf-8-sig')
         for test in ['textures', 'viewer']:
             subprocess.run([node, f'tests/{test}.mjs'], cwd=app, check=True, timeout=40)
+        manifest = {p.relative_to(app).as_posix(): digest(p)
+                    for p in sorted(app.rglob('*')) if p.is_file()}
+        (app / 'distribucion.json').write_text(
+            json.dumps({'version': VERSION, 'files': manifest}, indent=2), encoding='utf8')
         archive = DEST / (NAME + '.zip')
         with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as out:
             for path in sorted(app.rglob('*')):

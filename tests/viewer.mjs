@@ -18,6 +18,12 @@ try {
     return res
   }
   assert.equal((await (await get('/ping')).json()).ok, true)
+  const info = await (await get('/environment')).json()
+  assert.equal(info.mode, 'demo')
+  assert.deepEqual(info.checks, [])
+  await get('/laboratorio.txt', 404)
+  await get('/environment.mjs', 404)
+  await get('/environment', 405, {method:'POST'})
   const catalog = await (await get('/list')).json()
   assert.deepEqual(catalog.items, [])
   assert.match(catalog.error, /demostración/)

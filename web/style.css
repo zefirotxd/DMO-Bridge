@@ -14,6 +14,18 @@ nav{height:49px;display:flex;border-bottom:1px solid var(--edge);flex:none;paddi
 .search{margin:16px 14px 12px;background:#101419;border:1px solid #303943;border-radius:6px;height:35px;gap:7px;padding:0 9px;color:#8996a6;flex:none}
 .search input{border:0;background:none;min-width:0;width:100%;outline:none;font-size:13px;color:var(--t)}.search:focus-within{border-color:var(--key)}kbd{font:11px var(--mono);border:1px solid #36414c;border-radius:4px;padding:1px 5px}
 .scroll{overflow:auto;min-height:0;flex:1;scrollbar-color:#39434c transparent;scrollbar-width:thin}
+#environment{width:100%;justify-content:flex-start;padding:7px 0;margin-bottom:6px;color:var(--key);font-size:12px}
+#labDialog{width:min(460px,94vw);max-height:86vh;background:var(--side);color:var(--t);border:1px solid #394651;border-radius:10px;padding:0;box-shadow:0 18px 55px #0007}
+#labDialog::backdrop{background:#060b10a8}
+#labDialog form,#labDetails .line{display:flex;align-items:center;justify-content:space-between}
+#labDialog form{background:var(--ink);padding:10px 16px;border-bottom:1px solid var(--edge);font-size:16px}
+#labDetails{padding:16px 20px;line-height:1.5}
+#labDetails p{font-size:13px;color:#bbc8d4;margin:5px 0 12px}
+#labDetails .check{padding:7px 0;border-bottom:1px solid var(--edge)}
+#labDetails .check p{margin:3px 0;color:var(--mut);overflow-wrap:anywhere}
+#labDetails .line span{font:12px var(--mono);color:var(--key)}
+#labDetails .line .missing{color:#eeba78}
+#labDetails ol{padding-left:20px}#labDetails li{margin:10px 0}
 #groups{padding:0 14px 10px}select{padding:5px 7px;font-size:12px;min-width:0;border:1px solid #36404b;border-radius:5px;background:#1b222b}#group{width:100%}
 #tree{padding:0 9px 15px}.row{padding:0 6px;height:34px;gap:7px;cursor:pointer;border-radius:5px;color:#c8d1da;font-size:13px}.row:hover{background:#ffffff08}.row.active{background:#1b3a38;color:#8af1d5}.row>svg{color:#91a6b8;width:16px}.row.active>svg{color:var(--key)}.row>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;flex:1}.row button{padding:1px;color:#8294a5}.row button svg{width:14px}.row .eye{opacity:0}.row:hover .eye,.row .off{opacity:1}.row.dim{opacity:.55}.row small,.heading small{color:var(--mut);font:11px var(--mono)}
 .heading{font-size:10px;letter-spacing:1.45px;text-transform:uppercase;font-weight:650;color:var(--mut);justify-content:space-between;margin:14px 9px 10px}.heading small{letter-spacing:0}

@@ -210,7 +210,8 @@ int main(int argc,char**argv){
   run(argc,argv);NiShutdown();return 0;
  }
  localDir=getenv("BRIDGE_COPIES");
- pack=fopen("../client/Data/pack01.pf","rb");if(!pack)return 3;
+ const wchar_t* packPath=_wgetenv(L"BRIDGE_PACK");
+ pack=_wfopen(packPath?packPath:L"../client/Data/pack01.pf",L"rb");if(!pack)return 3;
  char name[1024];Entry e;
  while(scanf("%lld %u %1023[^\n]",&e.pos,&e.size,name)==3){
   if(!e.size||e.size>134217728)return 3;

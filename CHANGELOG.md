@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.13.0 · Instalación y laboratorio configurable
+
+- Instalación opcional por usuario en Windows con verificación de archivos y acceso en Inicio.
+- Selector de carpeta local y diagnóstico de Pack01, índices, herramientas nativas y Blender desde DMO.
+- Fuentes nativas y scripts de Blender incluidos en el ZIP. Compilación e indexación disponibles sin instalar npm.
+- El visor puede abrirse aunque falte el laboratorio o el índice opcional de objetos esté dañado.
+
 ## 0.12.0 · Revisión de animaciones
 
 - Avance por cuadro, posición numérica y frecuencias de revisión de 24, 25, 30 y 60 fps.
