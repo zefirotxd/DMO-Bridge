@@ -17,7 +17,7 @@ DEST = ROOT / 'dist'
 FILES = """
 DMO-Bridge.exe server.mjs actor-export.mjs catalog.mjs kf-export.mjs kfm.mjs
 static-glb.mjs maps.mjs project.mjs workshop.mjs web/app.js web/index.html web/style.css
-web/textures.js web/projects.js web/audit.js web/prepare.js web/preflight.js web/map-model.js web/map-editor.js examples/Baliza.glb docs/GUIA.md docs/INSTALACION.md
+web/textures.js web/projects.js web/audit.js web/prepare.js web/preflight.js web/map-model.js web/map-editor.js web/map-3d.js examples/Baliza.glb docs/GUIA.md docs/INSTALACION.md
 docs/ARQUITECTURA.md docs/PENDIENTES.md docs/MAPAS.md README.md CHANGELOG.md SECURITY.md Vista-previa.png
 tests/viewer.mjs tests/textures.mjs tests/scan.mjs environment.mjs scripts/local.mjs
 native/build.cmd native/reader.cpp native/kf.cpp native/kfm.cpp native/material.h

@@ -4,8 +4,9 @@ import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-const cwd=path.resolve(process.argv[2]||'.')
-const server=spawn(process.argv[2]?path.join(cwd,'runtime/node.exe'):process.execPath,['server.mjs','--demo'],{cwd,env:{...process.env,BRIDGE_PORT:'0'}})
+const packaged=process.argv[2]&&process.argv[2]!=='--lab'
+const cwd=path.resolve(packaged?process.argv[2]:'.')
+const server=spawn(packaged?path.join(cwd,'runtime/node.exe'):process.execPath,process.argv.includes('--lab')?['server.mjs']:['server.mjs','--demo'],{cwd,env:{...process.env,BRIDGE_PORT:'0'}})
 let browser
 try{
  const [line]=await once(server.stdout,'data',{signal:AbortSignal.timeout(30000)})
@@ -30,11 +31,46 @@ try{
  await place('spawn',3,4)
  await place('block',8,0);await field('Ancho',3);await field('Alto',14)
  await place('block',19,10);await field('Ancho',4);await field('Alto',14)
- await place('npc',5,17);await field('ID de NPC',901)
- await place('portal',28,16);await field('ID destino',905)
+ await place('npc',5,17);await field('ID de NPC',90003)
+ await place('portal',28,16);await field('ID destino',1)
  assert.match(await page.innerText('#mapIssues'),/Sin conflictos/)
  await fs.mkdir('dist',{recursive:true})
  await page.screenshot({path:'dist/map-editor.png'})
+ await page.click('#mapDimension')
+ const world=page.locator('#mapWorld')
+ await world.waitFor()
+ await page.click('[data-kind="prop"]')
+ const rect=await world.boundingBox(),x=rect.x+rect.width/2,y=rect.y+rect.height/2
+ await page.mouse.click(x,y)
+ await field('Giro (°)',45)
+ await field('Escala',1.5)
+ const old=await page.getByLabel('Columna',{exact:true}).inputValue()
+ await page.mouse.move(x,y);await page.mouse.down()
+ await page.mouse.move(x+80,y+20,{steps:6});await page.mouse.up()
+ assert.notEqual(await page.getByLabel('Columna',{exact:true}).inputValue(),old)
+ await page.waitForTimeout(600)
+ await page.screenshot({path:'dist/map-3d.png'})
+ if(process.argv.includes('--lab')){
+  async function choose(label,q){
+   await page.getByPlaceholder('Buscar modelo o ID…').fill(q)
+   await page.getByLabel(label,{exact:true}).selectOption({index:1})
+  }
+  await choose('Objeto NIF','D_public_037(Truck)')
+  await page.locator('#worldStatus').filter({hasText:'1 NIF'}).waitFor()
+  await page.click('[data-kind="npc"]')
+  await page.mouse.click(x-50,y+30)
+  await choose('Modelo NPC','VendingMachine')
+  await page.locator('#worldStatus').filter({hasText:'2 NIF'}).waitFor()
+  await page.getByText('Enfocar modelo',{exact:true}).click()
+  await page.waitForTimeout(600)
+  await page.screenshot({path:'dist/map-real.png'})
+  console.log('Dos modelos reales verificados en la misma escena.')
+  assert.deepEqual(errors,[])
+  assert.match(await page.innerText("#worldStatus"),/2 NIF/)
+ }else{
+ await page.click('#mapDimension')
+ assert.equal(await page.getByLabel('Giro (°)').inputValue(),'45')
+ await page.getByText('Eliminar elemento',{exact:true}).click()
  await place('block',13,0);await field('Alto',24)
  assert.match(await page.innerText('#mapIssues'),/No hay camino/)
  await page.click('#mapUndo');await page.click('#mapUndo')
@@ -48,4 +84,5 @@ try{
  assert.equal(await page.getByLabel('Nombre',{exact:true}).inputValue(),'Costa Norte')
  assert.deepEqual(errors,[])
  console.log('Plano en Chrome: creación, ruta, barrera, deshacer, descarga y reapertura OK.')
+ }
 }finally{await browser?.close();server.kill()}

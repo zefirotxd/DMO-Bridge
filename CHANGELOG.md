@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.18.0 · Mapas en 3D
+
+- Colocación y arrastre en una escena 3D sincronizada con el plano 2D.
+- Modelos NIF de objetos y NPC desde el catálogo local con búsqueda, altura, giro, escala y enfoque.
+- Los planos siguen siendo proyectos de Bridge. La exportación de terreno jugable queda pendiente.
+
 ## 0.17.0 · Editor de planos
 
 - Diseño de mapas 2D con colocación de objetos, obstáculos, NPC, portales y aparición.

@@ -17,7 +17,13 @@ export function readMap(data){
    typeof v.nif!=='string'||v.nif.length>512)fail()
   ids.add(v.id)
   const {id,kind,x,y,w,h,ref,destX,destY,solid,nif}=v
-  return {id,kind,x,y,w,h,ref,destX,destY,solid,nif}
+  const item={id,kind,x,y,w,h,ref,destX,destY,solid,nif}
+  if(kind==='prop'||kind==='npc'){
+   const {z=0,yaw=0,scale=1}=v
+   if(!integer(z,-1000000,1000000)||!integer(yaw,-360,360)||!Number.isFinite(scale)||scale<=0||scale>100)fail()
+   Object.assign(item,{z,yaw,scale})
+  }
+  return item
  })
  return {...emptyMap(),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
 }
@@ -25,6 +31,7 @@ export function addPoint(m,kind,x,y){
  if(kind==='spawn')m.items=m.items.filter(o=>o.kind!=='spawn')
  const id=1+Math.max(0,...m.items.map(o=>o.id))
  const item={id,kind,x,y,w:1,h:1,ref:0,destX:0,destY:0,nif:'',solid:kind==='block'}
+ if(kind==='prop'||kind==='npc')Object.assign(item,{z:0,yaw:0,scale:1})
  m.items.push(item)
  return item
 }

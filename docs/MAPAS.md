@@ -2,7 +2,15 @@
 
 [Inicio](../README.md) · [Pendientes](PENDIENTES.md) · [Análisis de navegación v487](investigacion/Objetos-y-navegacion.md)
 
-La versión 0.17 crea planos 2D editables en JSON. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
+La versión 0.18 edita un mismo proyecto JSON en 2D y 3D. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
+
+## Edición en 3D
+
+En **Mapas → Editar en 3D**, elegí una herramienta y hacé clic en el suelo. Usá Seleccionar y arrastrá con el botón izquierdo para mover. Girá la cámara con el botón derecho, usá la rueda para acercarte y el botón central para desplazar la cámara. Encuadrar vuelve al plano completo.
+
+Para objetos y NPC buscá un nombre o ID en el panel derecho y elegí el modelo. Enfocar modelo acerca la cámara al recurso. Altura, giro y escala se guardan con el plano. El lector de Gamebryo obtiene geometría y texturas de tu Pack01. La escena admite hasta 12 rutas NIF distintas en memoria y reutiliza instancias. Cuando no hay modelo disponible, se muestra un marcador. Los NPC se representan en una pose estática y su ID de ubicación se configura por separado.
+
+El terreno sigue siendo plano. La comprobación de rutas usa el rectángulo de la grilla al soltar el objeto. Girar y escalar el modelo visual no ajusta automáticamente esa zona. El JSON conserva referencias, sin incrustar recursos.
 
 ## Primer plano
 

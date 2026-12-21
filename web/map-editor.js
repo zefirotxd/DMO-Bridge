@@ -1,11 +1,32 @@
 import {readMap,emptyMap,analyze,kinds,addPoint,location} from './map-model.js'
 
-export function initMapEditor(catalog,pause){
+import {createMapView} from './map-3d.js'
+export function initMapEditor(catalog,pause,load,dispose){
  const $=id=>document.getElementById(id)
  const dialog=$('mapDialog'),canvas=$('mapCanvas'),ctx=canvas.getContext('2d')
  const palette={select:'#b5c2d0',spawn:'#5ae4c1',npc:'#f1c573',portal:'#b29bff',prop:'#79bcfa',block:'#dc8377'}
  const history=[],refs={}
- let loaded=false
+ let loaded=false,three=false,view
+ function mode(on){
+  three=on
+  canvas.hidden=on
+  $('mapWorld').hidden=!on
+  $('mapFit').hidden=!on
+  $('worldStatus').hidden=!on
+  $('mapDimension').textContent=on?'Ver 2D':'Editar en 3D'
+  if(on&&!view)view=createMapView($('mapWorld'),palette,load,dispose,{
+   select(id){selected=id;render()},
+   place(x,y){change(()=>{selected=addPoint(map,tool,x,y).id;tool='select'})},
+   move(id,pos){change(()=>Object.assign(map.items.find(o=>o.id===id),pos))},
+   coords(x,y){$('mapCoords').textContent='X '+(x+.5)*map.step+' · Y '+(y+.5)*map.step},
+   status(n,m,loading){$('worldStatus').textContent=n+' NIF · '+m+(m===1?' marcador':' marcadores')+(loading?' · Cargando…':'')}
+  })
+  if(!on)view?.hide()
+  draw()
+ }
+ $('mapDimension').onclick=()=>mode(!three)
+ $('mapFit').onclick=()=>view?.fit()
+ dialog.addEventListener('close',()=>view?.hide())
  let map=emptyMap(),tool='spawn',selected=null,drag=null,scale=1,check,objects=[],saved=JSON.stringify(map)
  const current=()=>map.items.find(o=>o.id===selected)
  function message(text=''){$('mapAlert').textContent=text;$('mapAlert').hidden=!text}
@@ -25,6 +46,7 @@ export function initMapEditor(catalog,pause){
  function field(parent,obj,key,label,type='number'){
   const l=document.createElement('label'),input=document.createElement('input')
   l.textContent=label;input.type=type;input.setAttribute('aria-label',label)
+  if(key==='scale')input.step='0.1'
   if(type==='checkbox')input.checked=obj[key]
   else input.value=obj[key]
   input.onchange=()=>change(()=>{obj[key]=type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value})
@@ -67,15 +89,28 @@ export function initMapEditor(catalog,pause){
     }
     field(props,o,'destX','X destino (u)');field(props,o,'destY','Y destino (u)')
    }
-   if(o.kind==='prop'){
+   if(o.kind==='prop'||o.kind==='npc'){
+    const models=objects.filter(item=>item.group===(o.kind==='npc'?'Npc':'Objeto'))
     const list=document.createElement('select')
-    list.setAttribute('aria-label','Objeto NIF')
-    list.add(new Option('Elegí un objeto',''))
-    for(const item of objects)list.add(new Option(item.name+' · '+item.instance,item.nif))
-    if(o.nif&&!objects.some(item=>item.nif===o.nif))list.add(new Option(o.nif,o.nif))
+    list.setAttribute('aria-label',o.kind==='npc'?'Modelo NPC':'Objeto NIF')
+    list.add(new Option('Elegí un modelo',''))
+    for(const item of models)list.add(new Option(item.name+' · '+(item.instance||item.id),item.nif))
+    if(o.nif&&!models.some(item=>item.nif===o.nif))list.add(new Option(o.nif,o.nif))
     list.value=o.nif;list.style.maxWidth='100%'
     list.onchange=()=>change(()=>{o.nif=list.value})
-    props.append(list);field(props,o,'solid','Bloquear paso','checkbox')
+    const search=document.createElement('input')
+    search.type='search';search.placeholder='Buscar modelo o ID…';search.style.maxWidth='100%'
+    search.oninput=()=>{
+     const q=search.value.trim().toLowerCase()
+     const matches=models.filter(x=>[x.name,x.id,x.instance,x.nif].join(' ').toLowerCase().includes(q))
+     list.replaceChildren(new Option(matches.length+' modelos',''),...matches.map(x=>new Option(x.name+' · '+(x.instance||x.id),x.nif)))
+     if(matches.some(x=>x.nif===o.nif))list.value=o.nif
+    }
+    props.append(search,list)
+    if(o.kind==='npc')props.append('El modelo visual se elige por separado del ID del NPC.')
+    if(three&&o.nif)button(props,'Enfocar modelo',()=>view.focus(o.id))
+    field(props,o,'z','Altura (u)');field(props,o,'yaw','Giro (°)');field(props,o,'scale','Escala')
+    if(o.kind==='prop')field(props,o,'solid','Bloquear paso','checkbox')
     if(!objects.length)props.append('Conectá el catálogo para elegir un NIF.')
    }
    button(props,'Eliminar elemento',()=>change(()=>{map.items=map.items.filter(v=>v.id!==o.id);selected=null}))
@@ -90,8 +125,9 @@ export function initMapEditor(catalog,pause){
  }
  function draw(){
   if(!dialog.open||!check)return
-  const view=$('mapViewport')
-  scale=Math.min((view.clientWidth-24)/map.width,(view.clientHeight-24)/map.height)
+  if(three){view.update({map,check,objects,selected,tool,reach:$('mapReach').checked});return}
+  const viewport=$('mapViewport')
+  scale=Math.min((viewport.clientWidth-24)/map.width,(viewport.clientHeight-24)/map.height)
   if(scale<=0)return
   const w=map.width*scale,h=map.height*scale,r=Math.min(devicePixelRatio,2)
   canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)

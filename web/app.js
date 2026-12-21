@@ -746,7 +746,16 @@ function tick(now){
  controls.update();if(boxHelper.visible)boxHelper.update()
  drawAxis();renderer.render(scene,camera);requestAnimationFrame(tick)
 }
-initMapEditor(()=>db.filter(isObject),pauseReview)
+initMapEditor(()=>db.filter(x=>isObject(x)||x.group==='Npc'),pauseReview,async item=>{
+ let action='0'
+ if(!isObject(item)){
+  const details=await fetch('/item?id='+encodeURIComponent(item.id)).then(r=>r.json())
+  action=(details.clips.find(c=>c.id==='901101')||details.clips[0]).id
+ }
+ const response=await fetch('/view?'+new URLSearchParams({id:item.id,action}))
+ if(!response.ok)throw Error('Objeto no disponible')
+ return nativeScene(await response.arrayBuffer(),{...item,clips:[]},0)
+},dispose)
 icons();requestAnimationFrame(tick)
 let environment
 $('environment').onclick=async()=>{
