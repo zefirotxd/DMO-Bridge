@@ -52,3 +52,9 @@ En el editor, colocá una aparición, asigná un ID nuevo y resolvé los avisos 
 El archivo `BridgeResurrection.tsv` contiene una fila sin encabezado con cuatro enteros separados por tabulaciones (ID de mapa, X, Y y radio). Se toma el centro de la celda de aparición como propuesta de reaparición. El círculo completo debe quedar dentro del plano sin tocar obstáculos ni objetos marcados como sólidos. Sin tablas locales, el editor avisa que no pudo comprobar si el ID está ocupado.
 
 Este formato corresponde al lector experimental local de MapTool. La distribución pública no incluye ese lector. El TSV no sustituye las tablas del juego ni genera terreno, colisión 3D o navegación. Antes de usar el punto hay que verificar el origen de coordenadas, la altura y el tránsito en el terreno final.
+
+## Controles 3D para el laboratorio
+
+Con Visual Studio 2022 y Gamebryo 2.3 locales, ejecutá native\test-gizmos.cmd desde la raíz del repositorio. El script crea una carpeta nueva bajo dist, compila el generador x86 y escribe doce NIF originales en ToolData. Los vuelve a abrir con NiStream, verifica la estructura de nodos y materiales y comprueba que una segunda ejecución se niegue a escribir en la carpeta existente.
+
+Estos controles experimentales sirven para probar el arranque del editor nativo. La selección con el mouse, las dimensiones visuales y la manipulación de luces aún requieren pruebas interactivas. Los controles no forman parte del terreno ni se instalan en el cliente. El SDK y MapTool se mantienen fuera del repositorio.
