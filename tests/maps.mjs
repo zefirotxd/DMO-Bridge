@@ -1,14 +1,20 @@
+import {validateTerrain} from '../terrain.mjs'
 import assert from 'node:assert/strict'
 import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV} from '../web/map-model.js'
 {
  const m=emptyMap()
  m.id=904
  addPoint(m,'spawn',1,1)
+ assert.equal(validateTerrain(m,250).w,32000)
+ assert.throws(()=>validateTerrain(m,1400),/borde/)
+ assert.throws(()=>validateTerrain({...m,step:10000},250),/EMR/)
+ assert.throws(()=>validateTerrain({...m,items:[]},250),/aparición/)
  assert.equal(resurrectionTSV(m,1499),'904\t1500\t1500\t1499\r\n')
  assert.throws(()=>resurrectionTSV(m,1500),/límite/)
  assert.throws(()=>resurrectionTSV(m,1,null,{maps:new Map([[904,{name:'A'}]])}),/pertenece/)
  for(const r of [0,-1,NaN,1.5])assert.throws(()=>resurrectionTSV(m,r),/entero/)
  const wall=addPoint(m,'block',2,2)
+ assert.throws(()=>validateTerrain(m,250),/solo admite/)
  assert.throws(()=>resurrectionTSV(m,708),/obstáculo/)
  assert.ok(resurrectionTSV(m,707))
  wall.y=1

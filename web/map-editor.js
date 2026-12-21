@@ -195,6 +195,23 @@ export function initMapEditor(catalog,pause,load,dispose){
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
  $('mapSave').onclick=()=>{download('Mapa-'+map.id+'.bridge.json',map);saved=JSON.stringify(map);message('Descarga solicitada. Conservá el JSON para reabrir el plano.')}
+ const build=$('mapBuild'),result=$('mapBuildStatus')
+ fetch('/terrain').then(r=>r.json()).then(data=>{
+  build.disabled=!data.available
+  result.textContent=data.available?'Solo terreno plano con una aparición. Genera NIF, CST, XML y EMR en una carpeta nueva.':'El generador nativo requiere MapTool adaptado en el laboratorio local.'
+ }).catch(()=>{result.textContent='No se pudo comprobar el generador local.'})
+ build.onclick=async()=>{
+  build.disabled=true
+  const snapshot=JSON.stringify(map)
+  result.textContent='Creando terreno y comprobando la reapertura en dos modos…'
+  try{
+   const response=await fetch('/terrain',{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'terrain'},body:JSON.stringify({map,radius:$('mapRadius').valueAsNumber})})
+   const data=await response.json()
+   if(!response.ok)throw Error(data.error||'No se pudo generar el terreno.')
+   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+'Sin instalar en DMO. Carpeta '+data.folder
+  }catch(error){result.textContent=error.message}
+  finally{build.disabled=false}
+ }
  $('mapResurrection').onclick=()=>{
   try{
    const row=resurrectionTSV(map,$('mapRadius').valueAsNumber,objects.length?new Set(objects.map(o=>o.nif)):null,refs)

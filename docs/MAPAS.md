@@ -76,3 +76,13 @@ native\test-ground.cmd "C:\ruta\local\PathEngine.dll"
 El script compila en una carpeta nueva de dist, genera Bridge.xml y Bridge.emr y comprueba el rechazo de dimensiones inválidas y de sobrescrituras. El ejecutable recibe ancho y alto en unidades del mundo, ruta XML y ruta EMR opcional. Reabre la malla XML en memoria y busca una ruta diagonal con un agente cuadrado de 120 unidades de lado. Para el EMR comprueba las cuatro esquinas de cada celda de 100 unidades y bloquea el borde exterior. La prueba limita el EMR a cuatro millones de celdas.
 
 Solo sirve para un rectángulo plano vacío. No incluye objetos, desniveles ni obstáculos del proyecto. La prueba de navegación no genera el NIF ni los CST. La versión pública no incluye MapTool, el SDK, la DLL o tablas del juego.
+
+## Crear terreno plano desde DMO Bridge
+
+En Mapas, elegí un ID libre, indicá un nombre y usá dimensiones pares con paso múltiplo de 100. Colocá una sola aparición y escribí el radio. Para una primera prueba sirven 32 × 24 celdas, paso 1000, aparición en columna 3 y fila 4 y radio 250. Pulsá **Crear terreno plano**. La aplicación informa la ruta de una carpeta nueva en `dist/mapas`. Conservá una copia fuera de dist antes de limpiar las compilaciones.
+
+El generador admite exclusivamente un terreno plano vacío con una aparición. Si hay objetos, obstáculos, NPC o portales, se bloquea la operación para evitar perder elementos. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
+
+El botón requiere Windows, referencias locales de mapas y una adaptación privada de MapTool. En `dist/maptool-sln` se necesitan BridgeTerrain.exe, ground.exe con soporte EMR, PathEngine.dll, ToolData y Data/Shaders. El ejecutable interactivo de MapTool no sustituye a BridgeTerrain.exe. El ZIP público no incluye el motor privado y mantiene el botón desactivado sin él.
+
+Cada ejecución usa una carpeta temporal propia. BridgeTerrain lee terrain.in (columnas, filas, paso e ID), genera TerrainTest/Bridge.nif y cinco CST con subdivisión de nivel 1 y luz direccional. Cuando el NIF ya existe, lo abre en modo editor o en modo de carga del motor con BRIDGE_RUNTIME=1. Cada proceso comprueba dimensiones, nivel e ID y registra el resultado en terrain.log. El servidor comprueba los archivos y la celda EMR de aparición antes de entregar el resultado. Para repetir la prueba completa con el laboratorio configurado, ejecutá `node tests/map-ui.mjs --lab --terrain`.

@@ -1,3 +1,4 @@
+import {available,buildTerrain} from './terrain.mjs'
 import {kfmEditor} from './kfm.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -49,6 +50,19 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://127.0.0.1')
   const object=db?.items.get(url.searchParams.get('id'))
+  if(url.pathname==='/terrain'){
+   if(req.method==='GET')return json({available:enabled&&available()})
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
+   if(!enabled||!available())return json({error:'Generador local no disponible.'},503)
+   const size=Number(req.headers['content-length'])
+   if(req.headers['content-type']!=='application/json'||!Number.isSafeInteger(size)||size<2||size>4194304)return json({},413)
+   const chunks=[]
+   for await(const chunk of req)chunks.push(chunk)
+   const {map,radius}=JSON.parse(Buffer.concat(chunks).toString())
+   const maps=new Map(mapReferences().maps.map(m=>[m.id,m]))
+   if(!maps.size)return json({error:'Se necesitan las referencias de mapas para comprobar el ID.'},422)
+   return json(await buildTerrain(map,radius,{maps}))
+  }
   if(url.pathname==='/kfm'&&manager){
    const from=url.searchParams.get('from')
    if(req.method==='GET')return json(await manager(object,from))

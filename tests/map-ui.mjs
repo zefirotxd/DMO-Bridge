@@ -33,6 +33,17 @@ try{
  const [point]=await Promise.all([page.waitForEvent('download'),page.click('#mapResurrection')])
  assert.equal(point.suggestedFilename(),'BridgeResurrection.tsv')
  assert.equal(await fs.readFile(await point.path(),'utf8'),'904\t3500\t4500\t250\r\n')
+ if(process.argv.includes('--terrain')){
+  const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/terrain')&&r.request().method()==='POST'),page.click('#mapBuild')])
+  const output=await response.json()
+  assert.equal(response.status(),200,output.error)
+  assert.equal(output.id,904)
+  assert.equal(output.width,32000)
+  assert.equal(output.height,24000)
+  assert.equal((await fs.readdir(output.folder)).length,10)
+  await page.getByText(/Reapertura verificada/).waitFor()
+  console.log(output.folder)
+ }
  await place('block',8,0);await field('Ancho',3);await field('Alto',14)
  await place('block',19,10);await field('Ancho',4);await field('Alto',14)
  await place('npc',5,17);await field('ID de NPC',90003)

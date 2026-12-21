@@ -71,8 +71,10 @@
   <div class="mapSide">
    <h3 id="mapSelection">Selección</h3><div id="mapProps"></div>
    <h3>Comprobaciones</h3><div id="mapIssues" role="status"></div>
-   <h3>Reaparición experimental</h3>
+   <h3>Terreno nativo</h3>
    <label>Radio en unidades del mapa<input id="mapRadius" type="number" min="1" step="1"></label>
+   <button class="primary" id="mapBuild" disabled>Crear terreno plano</button>
+   <p id="mapBuildStatus" role="status" style="overflow-wrap:anywhere;user-select:text">Buscando generador local…</p>
    <button id="mapResurrection">Descargar punto TSV</button>
    <p>Solo para MapTool adaptado. Usa la aparición como centro. No instala el mapa en DMO.</p>
    <button id="mapReport">Descargar diagnóstico</button>
