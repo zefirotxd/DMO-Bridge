@@ -77,6 +77,8 @@ def build():
             'Espacio reproduce Baliza. Flechas cambian de cuadro. I y O marcan el tramo. P guarda PNG.\n'
             'Para instalar en tu cuenta de Windows ejecutá Instalar.cmd.\n'
             'Para activar el laboratorio usá Configurar laboratorio.cmd y Compilar herramientas.cmd.\n'
+            'En Mapas podés esculpir, pintar y guardar el proyecto JSON. Consultá docs/MAPAS.md.\n'
+            'Los adaptadores privados de exportación de terrenos no están incluidos.\n'
             'Consultá docs/INSTALACION.md. El SDK y los datos de v487 se obtienen por separado.\n', encoding='utf-8-sig')
         for test in ['textures', 'viewer']:
             subprocess.run([node, f'tests/{test}.mjs'], cwd=app, check=True, timeout=40)

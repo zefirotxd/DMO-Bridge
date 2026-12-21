@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.19.0 · Escultura de terreno, NPC y portales
+
+- Pinceles 3D para elevar, hundir, suavizar, nivelar y pintar el color base del terreno.
+- Apertura de terrenos NIF v487 compatibles y su capa de color _BM.cst. Se pueden reutilizar el relieve y los elementos de otro proyecto.
+- Selección de la llegada de un portal sobre el terreno y edición de los radios de acceso y llegada.
+- Con datos locales, importación de objetos de Pack01 y ubicaciones de NPC y portales normales de Pack03. Avisos sobre dimensiones y registros incompatibles.
+- En el laboratorio privado, generación y reapertura de terreno, verificación de colisiones y lectura de tablas parciales. El ZIP público guarda proyectos de Bridge y excluye los adaptadores de exportación nativa. La prueba jugable en el cliente y el servidor sigue pendiente.
+
 ## 0.18.0 · Mapas en 3D
 
 - Colocación y arrastre en una escena 3D sincronizada con el plano 2D.

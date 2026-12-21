@@ -1,7 +1,7 @@
 # DMO Bridge
 
 [![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
-**0.18.0 · Windows · Experimental**
+**0.19.0 · Windows · Experimental**
 
 Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
 
@@ -9,13 +9,13 @@ Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de 
 
 ## Descarga para Windows x64
 
-[Descargá el visor portátil 0.18.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.18.0/DMO-Bridge-0.18.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. Podés usarlo directamente o ejecutar **Instalar.cmd** para crear una instalación por usuario. El visor incluye Node.js y funciona sin el cliente.
+[Descargá el visor portátil 0.19.0](https://github.com/zefirotxd/DMO-Bridge/releases/download/v0.19.0/DMO-Bridge-0.19.0-win-x64.zip). Extraé toda la carpeta y abrí **DMO-Bridge.exe**. Necesitás Chrome o Edge con WebGL. Podés usarlo directamente o ejecutar **Instalar.cmd** para crear una instalación por usuario. El visor incluye Node.js y funciona sin el cliente.
 
 Para activar el catálogo y las herramientas de Blender, seguí la [configuración del laboratorio](docs/INSTALACION.md#activar-el-laboratorio-desde-el-zip). La pestaña **DMO** muestra el estado de cada componente.
 
 ## Editor 3D de mapas
 
-En **Mapas → Editar en 3D** colocá, mové y orientá objetos, NPC y portales en tiempo real. Podés marcar la llegada de un portal sobre el suelo y reutilizar ubicaciones de Pack03. La exportación local verifica las tablas parciales en el motor v487. Conectá tu laboratorio para usar modelos NIF locales con texturas. Sin catálogo se muestran marcadores. [Controles y límites](docs/MAPAS.md)
+En **Mapas → Editar en 3D** colocá, mové y orientá objetos, NPC y portales en tiempo real. Podés marcar la llegada de un portal sobre el suelo y reutilizar ubicaciones de Pack03. Esculpí el relieve y pintá el color base. El ZIP permite guardar proyectos JSON. La generación nativa y la verificación de tablas en v487 requieren adaptadores privados fuera de la distribución. Conectá tu laboratorio para usar modelos NIF locales con texturas. Sin catálogo se muestran marcadores. [Controles y límites](docs/MAPAS.md)
 
 ## Crear un plano
 

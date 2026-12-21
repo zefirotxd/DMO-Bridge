@@ -2,7 +2,9 @@
 
 [Inicio](../README.md) · [Pendientes](PENDIENTES.md) · [Análisis de navegación v487](investigacion/Objetos-y-navegacion.md)
 
-La versión 0.18 edita un mismo proyecto JSON en 2D y 3D. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
+La versión 0.19 edita un mismo proyecto JSON en 2D y 3D. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
+
+**Alcance del ZIP público.** Podés esculpir, pintar el color base, abrir un terreno NIF compatible con su CST, ubicar elementos y guardar el proyecto JSON. El catálogo y las tablas de Pack03 requieren datos locales. La generación de terreno nativo, la máscara EMR y la verificación de tablas en Gamebryo requieren adaptadores privados que se prueban por separado.
 
 ## Abrir un terreno existente
 
