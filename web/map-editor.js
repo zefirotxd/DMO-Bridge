@@ -56,6 +56,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   check=analyze(map,objects.length?new Set(objects.map(o=>o.nif)):null,refs)
   $('mapRefs').textContent=refs.maps?.size||refs.npcs?.size?
    'Referencias v487 · '+refs.maps.size+' mapas · '+refs.npcs.size+' NPC':'Sin tablas de referencia v487'
+  $('terrainInfo').textContent=check.terrain.x+' × '+check.terrain.y+' vértices · Niveles compatibles por tamaño: '+(check.terrain.levels.map(v=>v.level).join(', ')||'ninguno')
   $('mapUndo').disabled=!history.length
   $('mapSize').textContent=map.width*map.step+' × '+map.height*map.step+' u'
   $('mapCount').textContent=map.items.length+' elementos'
@@ -194,7 +195,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
  $('mapSave').onclick=()=>{download('Mapa-'+map.id+'.bridge.json',map);saved=JSON.stringify(map);message('Descarga solicitada. Conservá el JSON para reabrir el plano.')}
- $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
+ $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,terreno:check.terrain,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
  $('mapUndo').onclick=()=>{if(history.length){map=JSON.parse(history.pop());selected=null;message();render()}}
  $('mapNew').onclick=()=>change(()=>{map=emptyMap();tool='spawn';selected=null})
  $('mapLoad').onclick=()=>$('mapFile').click()

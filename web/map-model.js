@@ -38,11 +38,23 @@ export function addPoint(m,kind,x,y){
 export function location(m,o){
  return {x:(o.x+o.w/2)*m.step,y:(o.y+o.h/2)*m.step}
 }
+export function terrainLayout(m){
+ // Only propose subdivisions that preserve both dimensions without rounding.
+ const levels=[]
+ if(m.step%100===0)for(let level=1;level<=7;level++){
+  const side=2**level
+  if(m.width%side||m.height%side||Math.min(m.width,m.height)<2*side)continue
+  levels.push({level,side,leaves:side*side,xNode:m.width/side+1,yNode:m.height/side+1})
+ }
+ return {x:m.width+1,y:m.height+1,grid:m.step,width:m.width*m.step,height:m.height*m.step,levels}
+}
 export function analyze(m,catalog,refs={}){
  const {width:w,height:h,items}=m
  const blocked=new Uint8Array(w*h),prev=new Int32Array(w*h).fill(-1)
  const issues=[],key=(x,y)=>y*w+x
  const mark=(o,text)=>issues.push({id:o?.id??null,text:(o?kinds[o.kind]+' #'+o.id+' · ':'')+text})
+ const terrain=terrainLayout(m)
+ if(!terrain.levels.length)mark(null,'MapTool requiere filas y columnas pares y un paso múltiplo de 100 para conservar estas dimensiones.')
  if(!m.name.trim())mark(null,'Falta el nombre del mapa.')
  if(refs.maps?.has(m.id))mark(null,'El ID ya pertenece a '+refs.maps.get(m.id).name+' en v487. Elegí otro para tu mapa nuevo.')
  if(!m.id)mark(null,'Asigná un ID de mapa para revisar los destinos.')
@@ -101,5 +113,5 @@ export function analyze(m,catalog,refs={}){
   }
   return path.reverse()
  }
- return {issues,route,blocked,prev,reachable:queue.length}
+ return {issues,route,blocked,prev,terrain,reachable:queue.length}
 }

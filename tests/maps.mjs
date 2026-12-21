@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import {emptyMap,readMap,addPoint,analyze,location} from '../web/map-model.js'
 const map=emptyMap()
+assert.deepEqual(analyze(map).terrain.levels.map(l=>l.level),[1,2,3])
+assert.equal(analyze({...map,width:31}).terrain.levels.length,0)
+assert.equal(analyze({...map,step:155}).terrain.levels.length,0)
 map.id=901
 const spawn=addPoint(map,'spawn',1,1)
 const npc=addPoint(map,'npc',10,1)
