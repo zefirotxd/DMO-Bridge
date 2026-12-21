@@ -58,3 +58,21 @@ Este formato corresponde al lector experimental local de MapTool. La distribuci�
 Con Visual Studio 2022 y Gamebryo 2.3 locales, ejecutá native\test-gizmos.cmd desde la raíz del repositorio. El script crea una carpeta nueva bajo dist, compila el generador x86 y escribe doce NIF originales en ToolData. Los vuelve a abrir con NiStream, verifica la estructura de nodos y materiales y comprueba que una segunda ejecución se niegue a escribir en la carpeta existente.
 
 Estos controles experimentales sirven para probar el arranque del editor nativo. La selección con el mouse, las dimensiones visuales y la manipulación de luces aún requieren pruebas interactivas. Los controles no forman parte del terreno ni se instalan en el cliente. El SDK y MapTool se mantienen fuera del repositorio.
+
+## Terreno plano de laboratorio
+
+La prueba local creó un terreno de 32 × 24 celdas de 1000 unidades con cuatro hojas y una luz direccional aplicada a personajes y objetos. El guardado de MapTool produjo un NIF y cinco CST. PathEngine generó el XML de navegación y el generador calculó el EMR de movimiento. Los ocho archivos comparten el nombre base Bridge con los sufijos correspondientes.
+
+En procesos distintos, MapTool reabrió el terreno en modo de edición y en modo CT_FILELOAD. Ambos devolvieron 33 × 25 vértices, cuatro hojas y altura cero en (3500, 4500). La prueba usó una adaptación local de MapTool y no ejecutó el cliente ni el servidor.
+
+### Repetir la prueba de navegación en Windows
+
+Con Visual Studio 2022, la cabecera local de PathEngine y una DLL x86 compatible de confianza, ejecutá desde la raíz del proyecto lo siguiente.
+
+~~~bat
+native\test-ground.cmd "C:\ruta\local\PathEngine.dll"
+~~~
+
+El script compila en una carpeta nueva de dist, genera Bridge.xml y Bridge.emr y comprueba el rechazo de dimensiones inválidas y de sobrescrituras. El ejecutable recibe ancho y alto en unidades del mundo, ruta XML y ruta EMR opcional. Reabre la malla XML en memoria y busca una ruta diagonal con un agente cuadrado de 120 unidades de lado. Para el EMR comprueba las cuatro esquinas de cada celda de 100 unidades y bloquea el borde exterior. La prueba limita el EMR a cuatro millones de celdas.
+
+Solo sirve para un rectángulo plano vacío. No incluye objetos, desniveles ni obstáculos del proyecto. La prueba de navegación no genera el NIF ni los CST. La versión pública no incluye MapTool, el SDK, la DLL o tablas del juego.
