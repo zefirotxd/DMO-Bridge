@@ -5,15 +5,25 @@
 
 struct Plane : iFaceVertexMesh {
  long width,height;
- long faces() const override{return 2;}
- long vertices() const override{return 4;}
+ long nx=1,ny=1;
+ std::vector<long> heights;
+ long faces() const override{return 2*nx*ny;}
+ long vertices() const override{return (nx+1)*(ny+1);}
  long vertexIndex(long f,long v) const override{
-  const long indices[]={0,2,3,0,3,1};
-  return indices[3*f+v];
+  const long offsets[]={0,nx+1,nx+2,0,nx+2,1};
+  long cell=f/2;
+  return cell%nx+(cell/nx)*(nx+1)+offsets[(f%2)*3+v];
  }
- long vertexX(long i) const override{return (i&1)?width:0;}
- long vertexY(long i) const override{return (i&2)?height:0;}
- float vertexZ(long) const override{return 0;}
+ long vertexX(long i) const override{return (i%(nx+1))*(width/nx);}
+ long vertexY(long i) const override{return (i/(nx+1))*(height/ny);}
+ float vertexZ(long i) const override{return heights.empty()?0.f:float(heights[i]);}
+ long heightAt(long x,long y) const{
+  if(heights.empty())return 0;
+  const long step=width/nx,i=min(nx-1,x/step),j=min(ny-1,y/step),k=j*(nx+1)+i;
+  double u=double(x-i*step)/step,v=double(y-j*step)/step;
+  return long(heights[k]*(1-max(u,v))+heights[k+nx+2]*min(u,v)+
+   (u>=v?heights[k+1]*(u-v):heights[k+nx+1]*(v-u)))+1;
+ }
  long faceAttribute(long,long) const override{return -1;}
 };
 struct Buffer : iOutputStream {
@@ -26,18 +36,31 @@ struct Errors : iErrorHandler {
   ExitProcess(9);
  }
 };
-long dimension(const char* s){
+long dimension(const char* s,long minimum=400){
  char* end;
  long n=strtol(s,&end,10);
- return *end||n<400||n>1280000||n%100?0:n;
+ return *end||n<minimum||n>1280000||n%100?0:n;
 }
 int main(int argc,char** argv){
- if(argc!=4&&argc!=5)return 1;
+ if(argc!=4&&argc!=5&&argc!=7)return 1;
  if(GetFileAttributesA(argv[3])!=INVALID_FILE_ATTRIBUTES)return 7;
- if(argc==5&&(!_stricmp(argv[3],argv[4])||GetFileAttributesA(argv[4])!=INVALID_FILE_ATTRIBUTES))return 12;
+ if(argc>=5&&(!_stricmp(argv[3],argv[4])||GetFileAttributesA(argv[4])!=INVALID_FILE_ATTRIBUTES))return 12;
  Plane plane;
  plane.width=dimension(argv[1]);plane.height=dimension(argv[2]);
  if(!plane.width||!plane.height)return 1;
+ if(argc==7){
+  const long step=dimension(argv[5],100);
+  if(!step||plane.width%step||plane.height%step)return 14;
+  plane.nx=plane.width/step;plane.ny=plane.height/step;
+  if(plane.nx>128||plane.ny>128)return 14;
+  FILE* input=NULL;
+  if(fopen_s(&input,argv[6],"rb"))return 15;
+  plane.heights.resize(plane.vertices());
+  const auto count=fread(plane.heights.data(),sizeof(long),plane.vertices(),input);
+  bool exact=count==plane.heights.size()&&fgetc(input)==EOF;
+  fclose(input);
+  if(!exact)return 16;
+ }
  auto dll=LoadLibraryExW(L"PathEngine.dll",NULL,LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
  if(!dll)return 2;
  using Factory=iPathEngine* (__stdcall*)(iErrorHandler*);
@@ -60,21 +83,21 @@ int main(int argc,char** argv){
  if(!agent)return 6;
  loaded->generateCollisionPreprocessFor(agent,NULL);
  loaded->generatePathfindPreprocessFor(agent,NULL);
- long a[]={100,100,0},b[]={plane.width-100,plane.height-100,0};
+ long a[]={100,100,plane.heightAt(100,100)},b[]={plane.width-100,plane.height-100,plane.heightAt(plane.width-100,plane.height-100)};
  auto start=loaded->positionFor3DPoint(a),goal=loaded->positionFor3DPoint(b);
  if(start.cell<0||goal.cell<0)return 6;
  auto route=loaded->findShortestPath(agent,NULL,start,goal);
  if(!route)return 6;
  printf("Path verified: %ld x %ld\n",plane.width,plane.height);
  route->destroy();
- // Only for this flat, unobstructed rectangle. Sample all four corners.
- if(argc==5){
+ // Test the four corners of each cell on the unobstructed surface.
+ if(argc>=5){
   constexpr long step=100;
   const long columns=plane.width/step+1,rows=plane.height/step+1;
   if(columns*rows>4000000)return 10;
   std::vector<unsigned char> cells(columns*rows,0);
   auto clear=[&](long x,long y){
-   long point[]={x,y,0};
+   long point[]={x,y,plane.heightAt(x,y)};
    auto pos=loaded->positionFor3DPoint(point);
    return pos.cell>=0&&!loaded->testPointCollision(agent,NULL,pos);
   };

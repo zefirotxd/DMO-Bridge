@@ -12,7 +12,13 @@ export function available(){
 }
 export function validateTerrain(data,radius,refs){
  const m=readMap(data)
- if(m.items.some(o=>o.kind!=='spawn'))throw Error('El terreno plano solo admite la aparición. Conservá los demás elementos en el proyecto JSON.')
+ if(m.heights){
+  for(let i=0;i<m.heights.length;i++){
+   const z=m.heights[i]
+   if((i%(m.width+1)&&Math.abs(z-m.heights[i-1])>m.step)||(i>m.width&&Math.abs(z-m.heights[i-m.width-1])>m.step))throw Error('Hay pendientes mayores a 45°. Suavizá el relieve antes de exportar.')
+  }
+ }
+ if(m.items.some(o=>o.kind!=='spawn'))throw Error('El terreno nativo solo admite la aparición. Conservá los demás elementos en el proyecto JSON.')
  const row=resurrectionTSV(m,radius,null,refs)
  const w=m.step*m.width,h=m.step*m.height
  if((w/100+1)*(h/100+1)>4000000)throw Error('La cuadrícula EMR supera cuatro millones de celdas.')
@@ -25,6 +31,7 @@ export async function buildTerrain(data,radius,refs){
  if(!available())throw Error('Falta el generador de terreno local.')
  if(busy)throw Error('Ya se está generando un terreno.')
  const {m,row,w,h,x,y}=validateTerrain(data,radius,refs)
+ if(m.heights&&!['GroundRelief.exe','BridgeRelief.exe'].every(f=>fs.existsSync(path.join(tools(),f))))throw Error('Falta el generador de relieve local.')
  busy=true
  let dir
  try{
@@ -42,12 +49,19 @@ export async function buildTerrain(data,radius,refs){
     await run(path.join(tools(),name+'.exe'),args,{cwd:dir,env:{...process.env,BRIDGE_RUNTIME:'',...extra},windowsHide:true,timeout:45000})
    }catch(e){throw Error(stage+' falló ('+(e.killed?'tiempo agotado':e.code)+').')}
   }
-  await execute('ground',[String(w),String(h),'TerrainTest/Bridge.xml','TerrainTest/Bridge.emr'],'Navegación')
+  const extra=[]
+  if(m.heights){
+   const bytes=Buffer.alloc(m.heights.length*4)
+   m.heights.forEach((z,i)=>bytes.writeInt32LE(z,i*4))
+   fs.writeFileSync(path.join(dir,'heights.bin'),bytes)
+   extra.push(String(m.step),'heights.bin')
+  }
+  await execute(m.heights?'GroundRelief':'ground',[String(w),String(h),'TerrainTest/Bridge.xml','TerrainTest/Bridge.emr',...extra],'Navegación')
   fs.copyFileSync(path.join(terrain,'Bridge.xml'),path.join(dir,'ToolData/Ground_Dummy.xml'))
   for(const stage of ['Creación','Reapertura en editor','Reapertura en motor']){
-   await execute('BridgeTerrain',[],stage,stage==='Reapertura en motor'?{BRIDGE_RUNTIME:'1'}:{})
+   await execute(m.heights?'BridgeRelief':'BridgeTerrain',[],stage,stage==='Reapertura en motor'?{BRIDGE_RUNTIME:'1'}:{})
    const log=fs.readFileSync(path.join(dir,'terrain.log'),'utf8').replaceAll('\r','')
-   if(!log.includes(stage==='Creación'?'\ncreate\n':'\nreload\n')||!log.includes('dimensions '+(m.width+1)+' '+(m.height+1)+' grid '+m.step+' leaves 4\n')||!log.endsWith('done\n'))throw Error(stage+' sin confirmar.')
+   if((m.heights&&!log.includes('relief'))||!log.includes(stage==='Creación'?'\ncreate\n':'\nreload\n')||!log.includes('dimensions '+(m.width+1)+' '+(m.height+1)+' grid '+m.step+' leaves 4\n')||!log.endsWith('done\n'))throw Error(stage+' sin confirmar.')
   }
   for(const ext of files)if(!fs.statSync(path.join(terrain,'Bridge'+ext)).size)throw Error('Archivo vacío '+ext)
   const emr=fs.readFileSync(path.join(terrain,'Bridge.emr'))

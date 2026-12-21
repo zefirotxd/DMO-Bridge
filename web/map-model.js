@@ -25,7 +25,9 @@ export function readMap(data){
   }
   return item
  })
- return {...emptyMap(),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
+ const {heights}=data
+ if(heights!==undefined&&(!Array.isArray(heights)||heights.length!==(data.width+1)*(data.height+1)||heights.some(z=>!integer(z,-1000000,1000000))))fail()
+ return {...emptyMap(),...(heights?.some(Boolean)?{heights:heights.slice()}:{}),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
 }
 export function addPoint(m,kind,x,y){
  if(kind==='spawn')m.items=m.items.filter(o=>o.kind!=='spawn')
@@ -37,6 +39,48 @@ export function addPoint(m,kind,x,y){
 }
 export function location(m,o){
  return {x:(o.x+o.w/2)*m.step,y:(o.y+o.h/2)*m.step}
+}
+export function elevation(m,x,y){
+ return m.heights?.[y*(m.width+1)+x]??0
+}
+export function surface(m,x,y){
+ const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j
+ const a=elevation(m,i,j),b=elevation(m,i+1,j),c=elevation(m,i,j+1),d=elevation(m,i+1,j+1)
+ return u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u
+}
+export function sculpt(m,x,y,mode,radius,strength,target){
+ if(!integer(radius,1,24)||!integer(strength,1,10000)||!integer(target,-1000000,1000000))throw Error('Revisá el radio, la fuerza y la altura objetivo.')
+ const w=m.width+1,old=m.heights??Array(w*(m.height+1)).fill(0)
+ const next=old.slice()
+ for(let j=Math.max(0,Math.floor(y-radius));j<=Math.min(m.height,y+radius);j++){
+  for(let i=Math.max(0,Math.floor(x-radius));i<=Math.min(m.width,x+radius);i++){
+   const weight=1-Math.hypot(i-x,j-y)/radius
+   if(weight<=0)continue
+   const k=j*w+i,z=old[k]
+   let delta=mode==='raise'?strength:-strength
+   if(mode==='level')delta=target-z
+   if(mode==='smooth'){
+    const n=[i>0?k-1:k,i<m.width?k+1:k,j>0?k-w:k,j<m.height?k+w:k]
+    delta=n.reduce((sum,index)=>sum+old[index],0)/4-z
+   }
+   next[k]=Math.max(-1000000,Math.min(1000000,z+Math.round(weight*Math.max(-strength,Math.min(strength,delta)))))
+  }
+ }
+ m.heights=next
+}
+export function reuse(m,source,part){
+ const other=readMap(source)
+ if(other.step!==m.step)throw Error('Los dos mapas deben tener el mismo paso.')
+ if(part==='relief'){
+  if(other.width!==m.width||other.height!==m.height||!other.heights)throw Error('Se necesita un relieve con las mismas dimensiones.')
+  m.heights=other.heights
+  return
+ }
+ const incoming=other.items.filter(o=>o.kind!=='spawn')
+ if(!incoming.length)throw Error('No hay elementos para importar.')
+ let id=Math.max(0,...m.items.map(o=>o.id))
+ const items=incoming.map(o=>({...o,id:++id,ref:o.kind==='portal'&&o.ref===other.id&&other.id?m.id:o.ref}))
+ m.items=readMap({...m,items:[...m.items,...items]}).items
 }
 export function terrainLayout(m){
  // Only propose subdivisions that preserve both dimensions without rounding.

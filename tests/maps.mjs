@@ -1,6 +1,6 @@
 import {validateTerrain} from '../terrain.mjs'
 import assert from 'node:assert/strict'
-import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV} from '../web/map-model.js'
+import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,surface} from '../web/map-model.js'
 {
  const m=emptyMap()
  m.id=904
@@ -19,6 +19,29 @@ import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV} from '../web
  assert.ok(resurrectionTSV(m,707))
  wall.y=1
  assert.throws(()=>resurrectionTSV(m,500),/obstáculo/)
+}
+{
+ const a=emptyMap(),b=emptyMap()
+ a.id=12;b.id=17
+ sculpt(a,4,4,'raise',3,500,0)
+ assert.equal(surface(a,4,4),500)
+ reuse(b,a,'relief')
+ sculpt(a,4,4,'smooth',3,100,0)
+ assert.ok(surface(a,4,4)<500)
+ assert.equal(surface(b,4,4),500)
+ sculpt(a,4,4,'level',3,1000,-200)
+ assert.equal(surface(a,4,4),-200)
+ sculpt(a,4,4,'lower',3,100,0)
+ assert.equal(surface(a,4,4),-300)
+ addPoint(a,'spawn',1,1);addPoint(b,'spawn',2,2)
+ addPoint(a,'portal',3,3).ref=a.id
+ addPoint(a,'prop',5,5).yaw=45
+ reuse(b,a,'items')
+ assert.equal(b.items.length,3)
+ assert.equal(b.items[1].ref,17)
+ assert.equal(b.items[2].yaw,45)
+ assert.throws(()=>readMap({...a,heights:[NaN]}))
+ assert.throws(()=>reuse(b,{...a,step:500},'items'))
 }
 const map=emptyMap()
 assert.deepEqual(analyze(map).terrain.levels.map(l=>l.level),[1,2,3])

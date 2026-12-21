@@ -1,3 +1,4 @@
+import {elevation,surface} from './map-model.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
@@ -27,7 +28,12 @@ export function createMapView(canvas,palette,load,dispose,events){
  const highlight=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide})
  const ghost=new T.Mesh(box,new T.MeshBasicMaterial({color:0x63ffdc,transparent:true,opacity:.45,depthWrite:false}))
  ghost.visible=false;scene.add(ghost)
- const ray=new T.Raycaster(),ground=new T.Plane(new T.Vector3(0,1,0),0)
+ const ray=new T.Raycaster()
+ const brushLine=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffdb80,depthTest:false,transparent:true}))
+ brushLine.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(65*3),3))
+ brushLine.visible=false;brushLine.frustumCulled=false;brushLine.renderOrder=5;scene.add(brushLine)
+ let ground,painting=false,last
+ const level=(x,y)=>surface(state.map,x,y)/state.map.step
  let state,frame,signature='',active=true,drag=null,loading=false,shape=''
  function redraw(){
   if(!active||frame)return
@@ -53,22 +59,28 @@ export function createMapView(canvas,palette,load,dispose,events){
   for(const obj of [...grid.children]){obj.geometry.dispose();obj.material.dispose();grid.remove(obj)}
   const {map,check,reach,selected}=state,{width:w,height:h}=map
   const geometry=new T.PlaneGeometry(w,h,w,h).toNonIndexed()
+  const pos=geometry.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setZ(i,elevation(map,Math.round(pos.getX(i)+w/2),Math.round(pos.getY(i)+h/2))/map.step)
+  geometry.computeVertexNormals()
   const colors=[]
   for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++){
    const color=new T.Color(reach&&check.prev[y*w+x]>=0?0x21423d:0x20303e)
    for(let i=0;i<6;i++)colors.push(color.r,color.g,color.b)
   }
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const plane=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true}))
-  plane.rotation.x=-Math.PI/2;plane.position.set(w/2,0,-h/2);grid.add(plane)
+  const plane=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
+  plane.rotation.x=-Math.PI/2;plane.position.set(w/2,0,-h/2);grid.add(plane);ground=plane;ground.updateMatrixWorld()
   const lines=[]
-  for(let x=0;x<=w;x++)lines.push(x,.005,0,x,.005,-h)
-  for(let y=0;y<=h;y++)lines.push(0,.005,-y,w,.005,-y)
+  const vertex=(x,y)=>lines.push(x,elevation(map,x,y)/map.step+.008,-y)
+  for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){
+   if(x<w){vertex(x,y);vertex(x+1,y)}
+   if(y<h){vertex(x,y);vertex(x,y+1)}
+  }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3))
   grid.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x54727d,transparent:true,opacity:.44})))
   const path=check.route(map.items.find(o=>o.id===selected))
-  if(path.length>1)grid.add(new T.Line(new T.BufferGeometry().setFromPoints(path.map(([x,y])=>new T.Vector3(x+.5,.04,-y-.5))),new T.LineBasicMaterial({color:0x72ffca})))
+  if(path.length>1)grid.add(new T.Line(new T.BufferGeometry().setFromPoints(path.map(([x,y])=>new T.Vector3(x+.5,level(x+.5,y+.5)+.04,-y-.5))),new T.LineBasicMaterial({color:0x72ffca})))
  }
  function populate(){
   layer.clear();instances.clear()
@@ -76,7 +88,7 @@ export function createMapView(canvas,palette,load,dispose,events){
   for(const o of state.map.items){
    const group=new T.Group()
    group.userData.item=o
-   group.position.set(o.x+o.w/2,0,-o.y-o.h/2)
+   group.position.set(o.x+o.w/2,level(o.x+o.w/2,o.y+o.h/2),-o.y-o.h/2)
    const entry=cache.get(o.nif)
    const src=entry&&((o.kind==='npc'&&entry.item.group==='Npc')||(o.kind==='prop'&&entry.item.group==='Objeto'))&&entry.doc
    if(src){
@@ -134,19 +146,23 @@ export function createMapView(canvas,palette,load,dispose,events){
   }
   const stamp=JSON.stringify([map,state.reach,state.selected])
   if(signature!==stamp){floor();signature=stamp}
-  ghost.visible=false;populate();fill()
+  ghost.visible=false;brushLine.visible=false;populate();fill()
  }
  function point(event){
   const r=canvas.getBoundingClientRect()
   ray.setFromCamera({x:2*(event.clientX-r.left)/r.width-1,y:1-2*(event.clientY-r.top)/r.height},camera)
-  const p=ray.ray.intersectPlane(ground,new T.Vector3())
+  const p=ray.intersectObject(ground,false)[0]?.point
   if(!p)return null
   const x=Math.floor(p.x),y=Math.floor(-p.z)
-  return x>=0&&y>=0&&x<state.map.width&&y<state.map.height?{x,y}:null
+  return x>=0&&y>=0&&x<state.map.width&&y<state.map.height?{x,y,u:p.x,v:-p.z}:null
  }
  canvas.addEventListener('pointerdown',event=>{
   if(event.button!==0)return
   const p=point(event)
+  if(state.brush){
+   if(p){painting=true;last=p;canvas.setPointerCapture(event.pointerId);events.paint(p,true)}
+   return
+  }
   if(state.tool!=='select'){
    if(p)events.place(p.x,p.y)
    return
@@ -162,26 +178,41 @@ export function createMapView(canvas,palette,load,dispose,events){
  })
  canvas.addEventListener('pointermove',event=>{
   const p=point(event)
-  if(p)events.coords(p.x,p.y)
-  ghost.visible=Boolean(p&&!drag&&state.tool!=='select')
-  if(ghost.visible)ghost.position.set(p.x+.5,.25,-p.y-.5)
+  if(p)events.coords(p.x,p.y,Math.round(surface(state.map,p.u,p.v)))
+  if(painting&&p&&Math.hypot(p.u-last.u,p.v-last.v)>.38){
+   last=p;events.paint(p,false)
+  }
+  brushLine.visible=Boolean(p&&state.brush&&state.radius>0&&state.radius<=24)
+  if(brushLine.visible){
+   const pos=brushLine.geometry.attributes.position
+   for(let i=0;i<=64;i++){
+    const angle=i*Math.PI/32
+    const x=Math.max(0,Math.min(state.map.width,p.u+state.radius*Math.cos(angle)))
+    const y=Math.max(0,Math.min(state.map.height,p.v+state.radius*Math.sin(angle)))
+    pos.setXYZ(i,x,level(x,y)+.03,-y)
+   }
+   pos.needsUpdate=true
+  }
+  ghost.visible=Boolean(p&&!drag&&!state.brush&&state.tool!=='select')
+  if(ghost.visible)ghost.position.set(p.x+.5,level(p.x+.5,p.y+.5)+.25,-p.y-.5)
   if(drag&&p){
    const group=instances.get(drag.id)
    const x=Math.max(0,Math.min(state.map.width-drag.w,p.x+drag.dx))
    const y=Math.max(0,Math.min(state.map.height-drag.h,p.y+drag.dy))
-   if(group)group.position.set(x+drag.w/2,0,-y-drag.h/2)
+   if(group)group.position.set(x+drag.w/2,level(x+drag.w/2,y+drag.h/2),-y-drag.h/2)
    drag.to={x,y}
   }
   redraw()
  })
  canvas.addEventListener('pointerup',()=>{
+  painting=false
   if(drag?.to)events.move(drag.id,drag.to)
   drag=null
  })
- canvas.addEventListener('pointercancel',()=>{drag=null;populate()})
- canvas.addEventListener('pointerleave',()=>{ghost.visible=false;redraw()})
+ canvas.addEventListener('pointercancel',()=>{painting=false;drag=null;populate()})
+ canvas.addEventListener('pointerleave',()=>{ghost.visible=false;brushLine.visible=false;redraw()})
  function hide(){
-  active=false;drag=null;layer.clear();instances.clear()
+  active=false;painting=false;drag=null;layer.clear();instances.clear()
   for(const entry of cache.values())if(entry.doc)dispose(entry.doc)
   cache.clear()
  }

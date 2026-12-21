@@ -33,6 +33,19 @@ try{
  const [point]=await Promise.all([page.waitForEvent('download'),page.click('#mapResurrection')])
  assert.equal(point.suggestedFilename(),'BridgeResurrection.tsv')
  assert.equal(await fs.readFile(await point.path(),'utf8'),'904\t3500\t4500\t250\r\n')
+ await page.selectOption('#brushMode','raise')
+ const surfaceBox=await page.locator('#mapWorld').boundingBox()
+ const cx=surfaceBox.x+surfaceBox.width/2,cy=surfaceBox.y+surfaceBox.height/2
+ await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+55,cy,{steps:4});await page.mouse.up()
+ assert.doesNotMatch(await page.innerText('#heightRange'),/0 a 0 u/)
+ const [relief]=await Promise.all([page.waitForEvent('download'),page.click('#mapSave')])
+ const reliefData=await fs.readFile(await relief.path())
+ assert.ok(JSON.parse(reliefData).heights.some(v=>v>0))
+ await page.click('#mapUndo')
+ assert.match(await page.innerText('#heightRange'),/0 a 0 u/)
+ const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.click('#importRelief')])
+ await chooser.setFiles({name:'relieve.json',mimeType:'application/json',buffer:reliefData})
+ await page.waitForFunction(()=>!document.querySelector('#heightRange').textContent.includes('0 a 0 u'))
  if(process.argv.includes('--terrain')){
   const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/terrain')&&r.request().method()==='POST'),page.click('#mapBuild')])
   const output=await response.json()
@@ -44,6 +57,8 @@ try{
   await page.getByText(/Reapertura verificada/).waitFor()
   console.log(output.folder)
  }
+ await page.click('#mapUndo')
+ await page.click('#mapDimension')
  await place('block',8,0);await field('Ancho',3);await field('Alto',14)
  await place('block',19,10);await field('Ancho',4);await field('Alto',14)
  await place('npc',5,17);await field('ID de NPC',90003)

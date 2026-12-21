@@ -77,12 +77,20 @@ El script compila en una carpeta nueva de dist, genera Bridge.xml y Bridge.emr y
 
 Solo sirve para un rectángulo plano vacío. No incluye objetos, desniveles ni obstáculos del proyecto. La prueba de navegación no genera el NIF ni los CST. La versión pública no incluye MapTool, el SDK, la DLL o tablas del juego.
 
-## Crear terreno plano desde DMO Bridge
+## Crear terreno nativo desde DMO Bridge
 
-En Mapas, elegí un ID libre, indicá un nombre y usá dimensiones pares con paso múltiplo de 100. Colocá una sola aparición y escribí el radio. Para una primera prueba sirven 32 × 24 celdas, paso 1000, aparición en columna 3 y fila 4 y radio 250. Pulsá **Crear terreno plano**. La aplicación informa la ruta de una carpeta nueva en `dist/mapas`. Conservá una copia fuera de dist antes de limpiar las compilaciones.
+En Mapas, elegí un ID libre, indicá un nombre y usá dimensiones pares con paso múltiplo de 100. Colocá una sola aparición y escribí el radio. Para una primera prueba sirven 32 × 24 celdas, paso 1000, aparición en columna 3 y fila 4 y radio 250. Pulsá **Crear terreno nativo**. La aplicación informa la ruta de una carpeta nueva en `dist/mapas`. Conservá una copia fuera de dist antes de limpiar las compilaciones.
 
-El generador admite exclusivamente un terreno plano vacío con una aparición. Si hay objetos, obstáculos, NPC o portales, se bloquea la operación para evitar perder elementos. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
+El generador admite terreno plano o esculpido con una aparición. Si hay objetos, obstáculos, NPC o portales, se bloquea la operación para evitar perder elementos. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
 
 El botón requiere Windows, referencias locales de mapas y una adaptación privada de MapTool. En `dist/maptool-sln` se necesitan BridgeTerrain.exe, ground.exe con soporte EMR, PathEngine.dll, ToolData y Data/Shaders. El ejecutable interactivo de MapTool no sustituye a BridgeTerrain.exe. El ZIP público no incluye el motor privado y mantiene el botón desactivado sin él.
 
 Cada ejecución usa una carpeta temporal propia. BridgeTerrain lee terrain.in (columnas, filas, paso e ID), genera TerrainTest/Bridge.nif y cinco CST con subdivisión de nivel 1 y luz direccional. Cuando el NIF ya existe, lo abre en modo editor o en modo de carga del motor con BRIDGE_RUNTIME=1. Cada proceso comprueba dimensiones, nivel e ID y registra el resultado en terrain.log. El servidor comprueba los archivos y la celda EMR de aparición antes de entregar el resultado. Para repetir la prueba completa con el laboratorio configurado, ejecutá `node tests/map-ui.mjs --lab --terrain`.
+
+## Esculpir y reutilizar planos
+
+En **Esculpir en 3D**, elegí Elevar, Hundir, Suavizar o Nivelar hacia altura. Arrastrá con el botón izquierdo. El radio se mide en celdas y la fuerza limita el cambio de altura por muestra. Una pasada se deshace con un clic. Elegí Seleccionar para volver a mover elementos. Al reducir las dimensiones se recorta el relieve desde los bordes superior y derecho. Al ampliar, los nuevos vértices empiezan en cero.
+
+**Guardar plano** conserva las alturas por vértice en el JSON. Las versiones anteriores pueden ignorar ese campo. **Traer relieve** reemplaza las alturas desde otro JSON con las mismas dimensiones y paso. **Traer elementos** agrega los elementos excepto la aparición, renumera identificadores y adapta los portales internos al nuevo ID. Requiere el mismo paso y posiciones que quepan en el destino. Revisá los avisos de superposición después de importar. **Duplicar elemento** copia las propiedades de la selección.
+
+La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. La importación de mapas nativos, la pintura de texturas y la exportación de los elementos colocados siguen pendientes.

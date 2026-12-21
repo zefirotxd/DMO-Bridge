@@ -61,6 +61,16 @@
    <div id="mapFields"></div><p id="terrainInfo"></p>
    <h3>Colocar</h3>
    <div id="mapTools"></div>
+   <h3>Esculpir en 3D</h3>
+   <select id="brushMode" aria-label="Pincel"><option value="">Sin pincel</option><option value="raise">Elevar</option><option value="lower">Hundir</option><option value="smooth">Suavizar</option><option value="level">Nivelar hacia altura</option></select>
+   <label>Radio (celdas)<input type="number" id="brushRadius" min="1" max="24" value="3"></label>
+   <label>Fuerza (u)<input type="number" id="brushStrength" min="1" max="10000" value="250"></label>
+   <label>Altura objetivo (u)<input type="number" id="brushTarget" value="0"></label>
+   <p id="heightRange"></p>
+   <h3>Reutilizar otro plano</h3>
+   <button id="importItems">Traer elementos</button><button id="importRelief">Traer relieve</button>
+   <input id="reuseFile" type="file" accept=".json" hidden>
+   <p>Importá un JSON de Bridge. Se conserva la aparición actual. Traer relieve reemplaza las alturas y se puede deshacer.</p>
    <p>Elegí una herramienta y hacé clic en el plano. Con Seleccionar arrastrá para mover. En 3D girá con el botón derecho, acercá con la rueda y desplazá con el botón central.</p>
   </div>
   <div class="mapStage">
@@ -73,7 +83,7 @@
    <h3>Comprobaciones</h3><div id="mapIssues" role="status"></div>
    <h3>Terreno nativo</h3>
    <label>Radio en unidades del mapa<input id="mapRadius" type="number" min="1" step="1"></label>
-   <button class="primary" id="mapBuild" disabled>Crear terreno plano</button>
+   <button class="primary" id="mapBuild" disabled>Crear terreno nativo</button>
    <p id="mapBuildStatus" role="status" style="overflow-wrap:anywhere;user-select:text">Buscando generador local…</p>
    <button id="mapResurrection">Descargar punto TSV</button>
    <p>Solo para MapTool adaptado. Usa la aparición como centro. No instala el mapa en DMO.</p>
