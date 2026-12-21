@@ -98,5 +98,12 @@ export function catalog(){
   })
   return [...maps.values()]
  }
- return {items,list,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
+ function terrainBytes(name){
+  const entry=file(name)
+  if(!entry||entry[1]>80*1024*1024)throw Error('Terreno no disponible o mayor de 80 MB.')
+  const [offset,length]=entry,bytes=Buffer.alloc(length),fd=fs.openSync(packFile,'r')
+  try{if(fs.readSync(fd,bytes,0,length,offset)!==length)throw Error('Terreno incompleto.')}finally{fs.closeSync(fd)}
+  return bytes
+ }
+ return {terrainBytes,items,list,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
 }

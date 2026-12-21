@@ -1,3 +1,4 @@
+import {importTerrain} from './terrain-import.mjs'
 import {available,buildTerrain} from './terrain.mjs'
 import {kfmEditor} from './kfm.mjs'
 import http from 'node:http'
@@ -38,6 +39,7 @@ function mapReferences(){
  const npcs=[...new Set(referenceRows('npc-en-mapas').map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
  return {maps,npcs}
 }
+const terrains=db?referenceRows('pack01-terrenos').filter(([p])=>/^Map\\.+\.nif$/i.test(p)):[]
 const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
 const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
 const server=http.createServer(async(req,res)=>{
@@ -50,18 +52,36 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://127.0.0.1')
   const object=db?.items.get(url.searchParams.get('id'))
+  if(url.pathname==='/terrain-import'){
+   if(req.method==='GET')return json(terrains.map(([name,width,height],id)=>({id,name,width,height})))
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
+   const objects=url.searchParams.get('objects')==='1'
+   const key=url.searchParams.get('id')
+   if(key!==null){
+    if(!/^\d+$/.test(key)||!terrains[key])return json({error:'Mapa desconocido.'},404)
+    const [name,width,height]=terrains[key]
+    const result=importTerrain(db.terrainBytes('Data\\'+name),path.win32.basename(name,'.nif'),objects)
+    if(result.map.width*result.map.step!==Number(width)||result.map.height*result.map.step!==Number(height))throw Error('Las dimensiones no coinciden con el catálogo.')
+    return json(result)
+   }
+   const size=Number(req.headers['content-length'])
+   if(req.headers['content-type']!=='application/octet-stream'||!Number.isSafeInteger(size)||size<1||size>33554432)return json({error:'Elegí un NIF de hasta 32 MB.'},413)
+   const chunks=[]
+   for await(const chunk of req)chunks.push(chunk)
+   return json(importTerrain(Buffer.concat(chunks),'Terreno importado',objects))
+  }
   if(url.pathname==='/terrain'){
    if(req.method==='GET')return json({available:enabled&&available()})
    if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
    if(!enabled||!available())return json({error:'Generador local no disponible.'},503)
    const size=Number(req.headers['content-length'])
-   if(req.headers['content-type']!=='application/json'||!Number.isSafeInteger(size)||size<2||size>4194304)return json({},413)
+   if(req.headers['content-type']!=='application/json'||!Number.isSafeInteger(size)||size<2||size>16777216)return json({},413)
    const chunks=[]
    for await(const chunk of req)chunks.push(chunk)
-   const {map,radius}=JSON.parse(Buffer.concat(chunks).toString())
+   const {map,radius,terrainOnly}=JSON.parse(Buffer.concat(chunks).toString())
    const maps=new Map(mapReferences().maps.map(m=>[m.id,m]))
    if(!maps.size)return json({error:'Se necesitan las referencias de mapas para comprobar el ID.'},422)
-   return json(await buildTerrain(map,radius,{maps}))
+   return json(await buildTerrain(map,radius,{maps},terrainOnly===true))
   }
   if(url.pathname==='/kfm'&&manager){
    const from=url.searchParams.get('from')

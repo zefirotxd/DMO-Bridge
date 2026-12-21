@@ -7,7 +7,7 @@ export function readMap(data){
  const fail=()=>{throw Error('Proyecto de mapa inválido. Revisá versión, dimensiones, identificadores y coordenadas.')}
  if(data?.format!=='DMO-Bridge-Map'||data.version!==1||typeof data.name!=='string'||data.name.length>80||
   !integer(data.id,0,2147483647)||!integer(data.width,4,128)||!integer(data.height,4,128)||!integer(data.step,1,10000)||
-  !Array.isArray(data.items)||data.items.length>4096)fail()
+  !Array.isArray(data.items)||data.items.length>8192)fail()
  const ids=new Set()
  const items=data.items.map(v=>{
   if(!v||!Object.hasOwn(kinds,v.kind)||!integer(v.id,1,2147483647)||ids.has(v.id)||
@@ -22,6 +22,14 @@ export function readMap(data){
    const {z=0,yaw=0,scale=1}=v
    if(!integer(z,-1000000,1000000)||!integer(yaw,-360,360)||!Number.isFinite(scale)||scale<=0||scale>100)fail()
    Object.assign(item,{z,yaw,scale})
+   if(v.rotation!==undefined){
+    if(!Array.isArray(v.rotation)||v.rotation.length!==9||v.rotation.some(n=>!Number.isFinite(n)||Math.abs(n)>1.001))fail()
+    item.rotation=v.rotation.slice()
+   }
+   for(const key of ['dx','dy'])if(v[key]!==undefined){
+    if(!Number.isFinite(v[key])||Math.abs(v[key])>.5)fail()
+    item[key]=v[key]
+   }
   }
   return item
  })
@@ -38,7 +46,7 @@ export function addPoint(m,kind,x,y){
  return item
 }
 export function location(m,o){
- return {x:(o.x+o.w/2)*m.step,y:(o.y+o.h/2)*m.step}
+ return {x:(o.x+o.w/2+(o.dx||0))*m.step,y:(o.y+o.h/2+(o.dy||0))*m.step}
 }
 export function elevation(m,x,y){
  return m.heights?.[y*(m.width+1)+x]??0

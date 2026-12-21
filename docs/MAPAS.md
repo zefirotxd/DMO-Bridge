@@ -4,6 +4,18 @@
 
 La versión 0.18 edita un mismo proyecto JSON en 2D y 3D. El visor independiente funciona sin cliente ni SDK. El formato de proyecto de Bridge no se puede instalar en DMO.
 
+## Abrir un terreno existente
+
+En **Mapas → Importar terreno**, buscá el nombre de un mapa local de Pack01 o elegí **Abrir terreno NIF** para leer un archivo Gamebryo 20.3.0.9 compatible. El límite de archivo manual es 32 MiB. Pack01 se consulta en modo de solo lectura. La copia cambia el plano actual y se puede deshacer. Guardá el proyecto antes de cambiar de escena para conservarlo en disco.
+
+La copia empieza con ID cero y sin aparición. Lee las dimensiones y las alturas de FieldExtra, redondeadas a unidades enteras. Si supera 128 celdas por eje, reduce la resolución de la grilla manteniendo los límites del terreno. El mensaje de importación indica el muestreo y los registros omitidos. El relieve de colisión puede diferir de la superficie visual.
+
+Con **Incluir objetos 3D** se importan referencias a modelos, posición, giro y escala. El buscador de escena muestra hasta 150 coincidencias. Filtrá por nombre o número y pulsá **Seleccionar y enfocar**. Las coordenadas X e Y permiten ajustar posiciones dentro de una celda. El giro se aplica sobre la orientación importada. Los cambios se guardan en el JSON y las referencias requieren un catálogo local para mostrar la geometría.
+
+El visor prioriza el objeto seleccionado y conserva hasta 12 modelos distintos a la vez. En escenas con más de 150 elementos usa marcadores agrupados y limita las instancias detalladas a 100 más la selección. Los marcadores no representan colisiones. La importación no reconstruye las capas CST, las tablas de NPC, los portales funcionales ni las colisiones de cada objeto. No se escribe en Pack01. La exportación del suelo no es una copia jugable del mapa original.
+
+La prueba local `node tests/map-ui.mjs --lab --large` comprueba el guardado de una escena grande y la edición de DATS. Agregar `--terrain` verifica también la recuperación de alturas después de exportar un NIF esculpido.
+
 ## Edición en 3D
 
 En **Mapas → Editar en 3D**, elegí una herramienta y hacé clic en el suelo. Usá Seleccionar y arrastrá con el botón izquierdo para mover. Girá la cámara con el botón derecho, usá la rueda para acercarte y el botón central para desplazar la cámara. Encuadrar vuelve al plano completo.
@@ -21,7 +33,7 @@ El terreno sigue siendo plano. La comprobación de rutas usa el rectángulo de l
 5. Con el laboratorio conectado, **Objeto** permite asociar una ruta NIF del catálogo a un rectángulo. **Bloquear paso** usa ese rectángulo como obstáculo provisional. La geometría visible y los polígonos reales de colisión se calculan por separado en v487.
 6. Elegí **Guardar plano** para descargar un archivo .bridge.json. Usá **Abrir** para seguir editándolo. **Descargar diagnóstico** produce un informe distinto con avisos y coordenadas centrales. Guardá el proyecto antes de cerrar la app. No se escribe en el cliente.
 
-El editor admite hasta 4096 elementos por plano. La importación acepta hasta 4 MB. El alcance usa una búsqueda por anchura con cuatro vecinos, sin diagonales. El jugador se representa como un punto. Se comprueba que haya una aparición, que los puntos no coincidan ni queden dentro de obstáculos y que los destinos locales estén dentro de los límites. Un recorrido 2D válido no garantiza que el cliente pueda cargar o recorrer el mapa.
+El editor admite hasta 8192 elementos por plano. La importación de proyectos JSON acepta hasta 16 MB. El alcance usa una búsqueda por anchura con cuatro vecinos, sin diagonales. El jugador se representa como un punto. Se comprueba que haya una aparición, que los puntos no coincidan ni queden dentro de obstáculos y que los destinos locales estén dentro de los límites. Un recorrido 2D válido no garantiza que el cliente pueda cargar o recorrer el mapa.
 
 ## Referencias locales opcionales
 
@@ -81,7 +93,7 @@ Solo sirve para un rectángulo plano vacío. No incluye objetos, desniveles ni o
 
 En Mapas, elegí un ID libre, indicá un nombre y usá dimensiones pares con paso múltiplo de 100. Colocá una sola aparición y escribí el radio. Para una primera prueba sirven 32 × 24 celdas, paso 1000, aparición en columna 3 y fila 4 y radio 250. Pulsá **Crear terreno nativo**. La aplicación informa la ruta de una carpeta nueva en `dist/mapas`. Conservá una copia fuera de dist antes de limpiar las compilaciones.
 
-El generador admite terreno plano o esculpido con una aparición. Si hay objetos, obstáculos, NPC o portales, se bloquea la operación para evitar perder elementos. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
+El generador admite terreno plano o esculpido con una aparición. Si hay objetos, obstáculos, NPC o portales, se bloquea la operación salvo que marques **Exportar solo el suelo y la aparición**. En ese caso la navegación ignora los demás elementos y se guarda una copia completa de la escena en el JSON. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
 
 El botón requiere Windows, referencias locales de mapas y una adaptación privada de MapTool. En `dist/maptool-sln` se necesitan BridgeTerrain.exe, ground.exe con soporte EMR, PathEngine.dll, ToolData y Data/Shaders. El ejecutable interactivo de MapTool no sustituye a BridgeTerrain.exe. El ZIP público no incluye el motor privado y mantiene el botón desactivado sin él.
 
@@ -93,4 +105,4 @@ En **Esculpir en 3D**, elegí Elevar, Hundir, Suavizar o Nivelar hacia altura. A
 
 **Guardar plano** conserva las alturas por vértice en el JSON. Las versiones anteriores pueden ignorar ese campo. **Traer relieve** reemplaza las alturas desde otro JSON con las mismas dimensiones y paso. **Traer elementos** agrega los elementos excepto la aparición, renumera identificadores y adapta los portales internos al nuevo ID. Requiere el mismo paso y posiciones que quepan en el destino. Revisá los avisos de superposición después de importar. **Duplicar elemento** copia las propiedades de la selección.
 
-La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. La importación de mapas nativos, la pintura de texturas y la exportación de los elementos colocados siguen pendientes.
+La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. La pintura de texturas y la exportación de los elementos colocados siguen pendientes.

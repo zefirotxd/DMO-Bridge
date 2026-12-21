@@ -5,7 +5,12 @@ export function initMapEditor(catalog,pause,load,dispose){
  const $=id=>document.getElementById(id)
  const dialog=$('mapDialog'),canvas=$('mapCanvas'),ctx=canvas.getContext('2d')
  const palette={select:'#b5c2d0',spawn:'#5ae4c1',npc:'#f1c573',portal:'#b29bff',prop:'#79bcfa',block:'#dc8377'}
- const history=[],refs={}
+ const history=[],future=[],refs={}
+ function remember(snapshot){
+  history.push(snapshot);future.length=0
+  while(history.length>1&&(history.length>50||history.reduce((sum,s)=>sum+s.length,0)>32000000))history.shift()
+  $('mapRedo').disabled=true
+ }
  let loaded=false,three=false,view
  function mode(on){
   if(!on)$('brushMode').value=''
@@ -24,7 +29,7 @@ export function initMapEditor(catalog,pause,load,dispose){
     try{
      const before=first?JSON.stringify(map):null
      sculpt(map,p.u,p.v,$('brushMode').value,$('brushRadius').valueAsNumber,$('brushStrength').valueAsNumber,$('brushTarget').valueAsNumber)
-     if(first){history.push(before);if(history.length>50)history.shift();$('mapUndo').disabled=false}
+     if(first){remember(before);$('mapUndo').disabled=false}
      message();range();draw()
     }catch(e){message(e.message)}
    },
@@ -47,7 +52,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   try{
    fn()
    map=readMap(map)
-   if(JSON.stringify(map)!==previous){history.push(previous);if(history.length>50)history.shift()}
+   if(JSON.stringify(map)!==previous){remember(previous)}
    message()
   }catch(e){map=JSON.parse(previous);selected=id;message(e.message)}
   render()
@@ -81,6 +86,54 @@ export function initMapEditor(catalog,pause,load,dispose){
   if($('brushMode').value&&!three)mode(true)
   render()
  }
+ const sourceList=$('terrainSource'),readStatus=$('terrainRead')
+ let importing=false
+ async function importGround(file){
+  if(importing)return
+  const previous=JSON.stringify(map)
+  importing=true
+  $('terrainCopy').disabled=$('terrainFileBtn').disabled=true
+  readStatus.textContent='Leyendo alturas…'
+  try{
+   if(file&&file.size>33554432)throw Error('El NIF supera 32 MB.')
+   const include=$('includeObjects').checked
+   const params=new URLSearchParams()
+   if(!file)params.set('id',sourceList.value)
+   if(include)params.set('objects','1')
+   const response=await fetch('/terrain-import?'+params,{
+    method:'POST',headers:{'X-Bridge':'terrain','Content-Type':'application/octet-stream'},body:file||null
+   })
+   const data=await response.json()
+   if(!response.ok)throw Error(data.error||'No se pudo leer el terreno.')
+   if(previous!==JSON.stringify(map))throw Error('El plano cambió durante la lectura. Volvé a importar.')
+   const next=readMap(data.map)
+   if(file)next.name=file.name.replace(/\.nif$/i,'').slice(0,80)
+   const canon=s=>s.toLowerCase().replace(/^\.\\/,'')
+   const aliases=new Map(objects.map(o=>[canon(o.nif),o.nif]))
+   for(const item of next.items)item.nif=aliases.get(canon(item.nif))||item.nif
+   change(()=>{map=next;selected=null;tool='select';$('brushMode').value=''})
+   if(dialog.open){mode(true);view.fit()}
+   readStatus.textContent=next.name+' · '+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid)+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
+  }catch(error){readStatus.textContent=error.message}
+  finally{importing=false;$('terrainCopy').disabled=!sourceList.value;$('terrainFileBtn').disabled=false}
+ }
+ $('terrainFileBtn').onclick=()=>$('terrainFile').click()
+ $('terrainFile').onchange=e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(file)importGround(file)
+ }
+ $('terrainCopy').onclick=()=>importGround(null)
+ fetch('/terrain-import').then(r=>r.json()).then(rows=>{
+  if(!rows.length)return
+  $('packTerrains').hidden=false
+  const filter=()=>{
+   const q=$('terrainSearch').value.trim().toLowerCase()
+   const matches=rows.filter(row=>row.name.toLowerCase().includes(q))
+   sourceList.replaceChildren(...matches.map(row=>new Option(row.name.split('\\').pop()+' · '+row.width+' × '+row.height+' · '+row.name,row.id)))
+   $('terrainCopy').disabled=importing||!matches.length
+  }
+  $('terrainSearch').oninput=filter;filter()
+ }).catch(()=>{readStatus.textContent='Catálogo no disponible. Podés abrir un NIF local.'})
  let part
  for(const [id,value] of [['importItems','items'],['importRelief','relief']]){
   $(id).onclick=()=>{part=value;$('reuseFile').click()}
@@ -89,18 +142,38 @@ export function initMapEditor(catalog,pause,load,dispose){
   const file=e.target.files[0];e.target.value=''
   if(!file)return
   try{
-   if(file.size>4194304)throw Error('El proyecto supera 4 MB.')
+   if(file.size>16777216)throw Error('El proyecto supera 16 MB.')
    const source=JSON.parse(await file.text())
    change(()=>{reuse(map,source,part);selected=null})
-  }catch{message('No se pudo leer el proyecto de Bridge. Máximo 4 MB.')}
+  }catch{message('No se pudo leer el proyecto de Bridge. Máximo 16 MB.')}
+ }
+ function sceneList(){
+  const q=$('sceneSearch').value.trim().toLowerCase()
+  const options=[]
+  for(const o of map.items){
+   const title='#'+o.id+' · '+(o.nif.split('\\').pop()||kinds[o.kind])
+   if(!title.toLowerCase().includes(q))continue
+   options.push(new Option(title,o.id,false,o.id===selected))
+   if(options.length===150)break
+  }
+  $('sceneList').replaceChildren(...options)
+  $('sceneFocus').disabled=!options.length
+ }
+ $('sceneSearch').oninput=sceneList
+ $('sceneFocus').onclick=()=>{
+  selected=Number($('sceneList').value);tool='select';$('brushMode').value=''
+  if(!three)mode(true)
+  render();view.focus(selected)
  }
  function render(){
+  sceneList()
   range()
   check=analyze(map,objects.length?new Set(objects.map(o=>o.nif)):null,refs)
   $('mapRefs').textContent=refs.maps?.size||refs.npcs?.size?
    'Referencias v487 · '+refs.maps.size+' mapas · '+refs.npcs.size+' NPC':'Sin tablas de referencia v487'
   $('terrainInfo').textContent=check.terrain.x+' × '+check.terrain.y+' vértices · Niveles compatibles por tamaño: '+(check.terrain.levels.map(v=>v.level).join(', ')||'ninguno')
   $('mapUndo').disabled=!history.length
+  $('mapRedo').disabled=!future.length
   $('mapSize').textContent=map.width*map.step+' × '+map.height*map.step+' u'
   $('mapCount').textContent=map.items.length+' elementos'
   const fields=$('mapFields');fields.replaceChildren()
@@ -117,7 +190,20 @@ export function initMapEditor(catalog,pause,load,dispose){
   $('mapSelection').textContent=o?kinds[o.kind]+' #'+o.id:'Selección'
   if(o){
    const pos=location(map,o)
-   props.textContent='Centro · X '+pos.x+'   Y '+pos.y
+   props.textContent='Centro · X '+pos.x.toFixed(2)+'   Y '+pos.y.toFixed(2)
+   if(o.kind==='prop'||o.kind==='npc'){
+    for(const axis of ['x','y']){
+     const label=document.createElement('label'),input=document.createElement('input')
+     label.textContent='Posición '+axis.toUpperCase()+' (u)'
+     input.type='number';input.step='any';input.value=pos[axis].toFixed(3)
+     input.onchange=()=>change(()=>{
+      const size=axis==='x'?o.w:o.h
+      const base=input.valueAsNumber/map.step-size/2
+      o[axis]=Math.round(base);o['d'+axis]=base-o[axis]
+     })
+     label.append(input);props.append(label)
+    }
+   }
    field(props,o,'x','Columna');field(props,o,'y','Fila')
    if(['block','prop'].includes(o.kind)){
     field(props,o,'w','Ancho');field(props,o,'h','Alto')
@@ -153,6 +239,7 @@ export function initMapEditor(catalog,pause,load,dispose){
     props.append(search,list)
     if(o.kind==='npc')props.append('El modelo visual se elige por separado del ID del NPC.')
     if(three&&o.nif)button(props,'Enfocar modelo',()=>view.focus(o.id))
+    if(o.rotation)button(props,'Quitar giro importado',()=>change(()=>{delete o.rotation;o.yaw=0}))
     field(props,o,'z','Altura (u)');field(props,o,'yaw','Giro (°)');field(props,o,'scale','Escala')
     if(o.kind==='prop')field(props,o,'solid','Bloquear paso','checkbox')
     if(!objects.length)props.append('Conectá el catálogo para elegir un NIF.')
@@ -167,7 +254,8 @@ export function initMapEditor(catalog,pause,load,dispose){
   }else props.textContent='Seleccioná un elemento en el plano para editar sus coordenadas.'
   const issues=$('mapIssues')
   issues.textContent=check.issues.length?'Avisos · '+check.issues.length:'Sin conflictos en la grilla'
-  for(const issue of check.issues){
+  if(check.issues.length>100)issues.append(' · Primeros 100. El diagnóstico incluye todos.')
+  for(const issue of check.issues.slice(0,100)){
    const b=button(issues,issue.text,()=>{selected=issue.id;$('brushMode').value='';tool='select';render()})
    if(!issue.id)b.disabled=true
   }
@@ -260,10 +348,10 @@ export function initMapEditor(catalog,pause,load,dispose){
   const snapshot=JSON.stringify(map)
   result.textContent='Creando terreno y comprobando la reapertura en dos modos…'
   try{
-   const response=await fetch('/terrain',{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'terrain'},body:JSON.stringify({map,radius:$('mapRadius').valueAsNumber})})
+   const response=await fetch('/terrain',{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'terrain'},body:JSON.stringify({map,terrainOnly:$('terrainOnly').checked,radius:$('mapRadius').valueAsNumber})})
    const data=await response.json()
    if(!response.ok)throw Error(data.error||'No se pudo generar el terreno.')
-   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+'Sin instalar en DMO. Carpeta '+data.folder
+   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+(data.omitted?data.omitted+' elementos solo en el JSON. ':'')+'Sin instalar en DMO. Carpeta '+data.folder
   }catch(error){result.textContent=error.message}
   finally{build.disabled=false}
  }
@@ -275,18 +363,23 @@ export function initMapEditor(catalog,pause,load,dispose){
   }catch(error){message(error.message)}
  }
  $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,terreno:check.terrain,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
- $('mapUndo').onclick=()=>{if(history.length){map=JSON.parse(history.pop());selected=null;message();render()}}
+ function restore(from,to){
+  if(!from.length)return
+  to.push(JSON.stringify(map));map=JSON.parse(from.pop());selected=null;message();render()
+ }
+ $('mapUndo').onclick=()=>restore(history,future)
+ $('mapRedo').onclick=()=>restore(future,history)
  $('mapNew').onclick=()=>change(()=>{map=emptyMap();$('brushMode').value='';tool='spawn';selected=null})
  $('mapLoad').onclick=()=>$('mapFile').click()
  $('mapFile').onchange=async e=>{
   const file=e.target.files[0];e.target.value=''
   if(!file)return
   try{
-   if(file.size>4*1024*1024)throw Error('El proyecto supera 4 MB.')
+   if(file.size>16*1024*1024)throw Error('El proyecto supera 16 MB.')
    const loaded=readMap(JSON.parse(await file.text()))
    change(()=>{map=loaded;$('brushMode').value='';selected=null;tool='select'})
    saved=JSON.stringify(loaded)
-  }catch{message('No se pudo abrir el plano. Verificá la versión, el formato y los límites de 4 MB y 128 × 128 celdas.')}
+  }catch{message('No se pudo abrir el plano. Verificá la versión, el formato y los límites de 16 MB y 128 × 128 celdas.')}
  }
  $('mapReach').onchange=draw
  $('mapClose').onclick=()=>dialog.close()

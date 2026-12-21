@@ -42,8 +42,9 @@ export function createMapView(canvas,palette,load,dispose,events){
  controls.addEventListener('change',redraw)
  function fit(){
   const {width:w,height:h}=state.map
-  controls.target.set(w/2,0,-h/2)
-  const d=Math.max(w/camera.aspect,h)*1.35+Math.min(w,h)*.36
+  const heights=state.map.heights||[0],lo=Math.min(...heights)/state.map.step,hi=Math.max(...heights)/state.map.step
+  controls.target.set(w/2,(lo+hi)/2,-h/2)
+  const d=Math.max(w/camera.aspect,h)*1.35+Math.min(w,h)*.36+(hi-lo)*1.4
   camera.position.copy(controls.target).add(new T.Vector3(.27,.78,.6).normalize().multiplyScalar(d))
   controls.maxDistance=Math.max(460,d*2)
   camera.far=Math.max(1600,d*4);camera.updateProjectionMatrix();controls.update();redraw()
@@ -82,19 +83,41 @@ export function createMapView(canvas,palette,load,dispose,events){
   const path=check.route(map.items.find(o=>o.id===selected))
   if(path.length>1)grid.add(new T.Line(new T.BufferGeometry().setFromPoints(path.map(([x,y])=>new T.Vector3(x+.5,level(x+.5,y+.5)+.04,-y-.5))),new T.LineBasicMaterial({color:0x72ffca})))
  }
- function populate(){
+ let batch
+ function clearLayer(){
+  batch?.dispose();batch=null
   layer.clear();instances.clear()
+ }
+ function populate(){
+  clearLayer()
+  const many=state.map.items.length>150
+  if(many){
+   batch=new T.InstancedMesh(box,materials.prop,state.map.items.length)
+   batch.count=0;batch.userData.entries=[];layer.add(batch)
+  }
   let models=0,markers=0
   for(const o of state.map.items){
    const group=new T.Group()
    group.userData.item=o
-   group.position.set(o.x+o.w/2,level(o.x+o.w/2,o.y+o.h/2),-o.y-o.h/2)
+   const cx=o.x+o.w/2+(o.dx||0),cy=o.y+o.h/2+(o.dy||0)
+   group.position.set(cx,level(cx,cy),-cy)
    const entry=cache.get(o.nif)
    const src=entry&&((o.kind==='npc'&&entry.item.group==='Npc')||(o.kind==='prop'&&entry.item.group==='Objeto'))&&entry.doc
+   if(many&&o.kind==='prop'&&state.selected!==o.id&&(!src||models>=100)){
+    const matrix=new T.Matrix4().makeScale(.22,.32,.22)
+    matrix.setPosition(cx,level(cx,cy)+.16+o.z/state.map.step,-cy)
+    batch.setMatrixAt(batch.count++,matrix)
+    batch.userData.entries.push(o);markers++
+    continue
+   }
    if(src){
     const model=src.root.clone(true)
     model.scale.setScalar(o.scale/state.map.step)
-    model.rotation.y=o.yaw*Math.PI/180
+    if(o.rotation){
+     const [a,b,c,d,e,f,g,h,i]=o.rotation
+     model.setRotationFromMatrix(new T.Matrix4().set(a,c,-b,0,g,i,-h,0,-d,-f,e,0,0,0,0,1))
+    }
+    model.rotateOnWorldAxis(new T.Vector3(0,1,0),o.yaw*Math.PI/180)
     model.position.y=o.z/state.map.step
     group.add(model);models++
    }else{
@@ -139,12 +162,19 @@ export function createMapView(canvas,palette,load,dispose,events){
   const dims=map.width+'x'+map.height
   if(dims!==shape){shape=dims;fit()}
   const needed=new Set(map.items.filter(o=>['npc','prop'].includes(o.kind)&&o.nif).map(o=>o.nif))
+  const priority=map.items.find(o=>o.id===state.selected)?.nif
+  if(priority&&needed.has(priority)&&!cache.has(priority)){
+   if(cache.size>=12)needed.delete([...cache.keys()].at(-1))
+   const item=objects.find(o=>o.nif===priority)
+   if(item)cache.set(priority,{item})
+  }
   for(const [key,entry] of cache)if(!needed.has(key)){if(entry.doc)dispose(entry.doc);cache.delete(key)}
   for(const nif of needed){
+   if(cache.size>=12)break
    const item=objects.find(o=>o.nif===nif)
    if(item&&!cache.has(nif)&&cache.size<12)cache.set(nif,{item})
   }
-  const stamp=JSON.stringify([map,state.reach,state.selected])
+  const stamp=JSON.stringify([map.width,map.height,map.step,map.heights,map.items.map(o=>[o.x,o.y,o.w,o.h,o.solid,o.kind]),state.reach,state.selected])
   if(signature!==stamp){floor();signature=stamp}
   ghost.visible=false;brushLine.visible=false;populate();fill()
  }
@@ -167,9 +197,11 @@ export function createMapView(canvas,palette,load,dispose,events){
    if(p)events.place(p.x,p.y)
    return
   }
-  let hit=ray.intersectObjects(layer.children,true)[0]?.object
+  const target=ray.intersectObjects(layer.children,true)[0]
+  let hit=target?.object
+  const marker=hit?.userData.entries?.[target.instanceId]
   while(hit&&!hit.userData.item)hit=hit.parent
-  const o=hit?.userData.item||p&&state.map.items.findLast(v=>p.x>=v.x&&p.y>=v.y&&p.x<v.x+v.w&&p.y<v.y+v.h)
+  const o=marker||hit?.userData.item||p&&state.map.items.findLast(v=>p.x>=v.x&&p.y>=v.y&&p.x<v.x+v.w&&p.y<v.y+v.h)
   if(o&&p){
    drag={id:o.id,dx:o.x-p.x,dy:o.y-p.y,w:o.w,h:o.h}
    canvas.setPointerCapture(event.pointerId)
@@ -199,7 +231,10 @@ export function createMapView(canvas,palette,load,dispose,events){
    const group=instances.get(drag.id)
    const x=Math.max(0,Math.min(state.map.width-drag.w,p.x+drag.dx))
    const y=Math.max(0,Math.min(state.map.height-drag.h,p.y+drag.dy))
-   if(group)group.position.set(x+drag.w/2,level(x+drag.w/2,y+drag.h/2),-y-drag.h/2)
+   if(group){
+    const o=group.userData.item,cx=x+drag.w/2+(o.dx||0),cy=y+drag.h/2+(o.dy||0)
+    group.position.set(cx,level(cx,cy),-cy)
+   }
    drag.to={x,y}
   }
   redraw()
@@ -212,7 +247,7 @@ export function createMapView(canvas,palette,load,dispose,events){
  canvas.addEventListener('pointercancel',()=>{painting=false;drag=null;populate()})
  canvas.addEventListener('pointerleave',()=>{ghost.visible=false;brushLine.visible=false;redraw()})
  function hide(){
-  active=false;painting=false;drag=null;layer.clear();instances.clear()
+  active=false;painting=false;drag=null;clearLayer()
   for(const entry of cache.values())if(entry.doc)dispose(entry.doc)
   cache.clear()
  }

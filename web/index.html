@@ -52,6 +52,7 @@
  <div class="mapBar"><strong id="mapTitle">Editor de mapas</strong><small>Borrador local</small><span class="stretch"></span>
   <button id="mapNew">Nuevo</button><button id="mapLoad">Abrir</button>
   <button id="mapUndo" title="Deshacer" aria-label="Deshacer"><i data-lucide="undo-2"></i></button>
+  <button id="mapRedo" title="Rehacer" aria-label="Rehacer"><i data-lucide="redo-2"></i></button>
   <button id="mapSave" class="primary">Guardar plano</button><button id="mapClose" aria-label="Cerrar"><i data-lucide="x"></i></button>
   <input type="file" accept=".json" id="mapFile" hidden>
  </div>
@@ -67,6 +68,16 @@
    <label>Fuerza (u)<input type="number" id="brushStrength" min="1" max="10000" value="250"></label>
    <label>Altura objetivo (u)<input type="number" id="brushTarget" value="0"></label>
    <p id="heightRange"></p>
+   <h3>Importar terreno</h3>
+   <label><input id="includeObjects" type="checkbox" checked>Incluir objetos 3D</label>
+   <button id="terrainFileBtn">Abrir terreno NIF</button>
+   <input type="file" id="terrainFile" accept=".nif" hidden>
+   <div id="packTerrains" hidden>
+    <input type="search" id="terrainSearch" placeholder="Buscar mapa de Pack01…" aria-label="Buscar terreno local" style="width:100%">
+    <select id="terrainSource" aria-label="Terreno de Pack01" style="width:100%"></select>
+    <button id="terrainCopy">Crear copia editable</button>
+   </div>
+   <p id="terrainRead" role="status">Crea una copia editable. Reemplaza el plano actual y permite deshacer. Los mapas grandes se muestrean con menor detalle.</p>
    <h3>Reutilizar otro plano</h3>
    <button id="importItems">Traer elementos</button><button id="importRelief">Traer relieve</button>
    <input id="reuseFile" type="file" accept=".json" hidden>
@@ -79,10 +90,16 @@
    <div class="mapBar"><span id="worldStatus" hidden></span><span id="mapCoords">Origen abajo a la izquierda</span><span class="stretch"></span><span id="mapCount"></span></div>
   </div>
   <div class="mapSide">
+   <h3>Explorar escena</h3>
+   <input id="sceneSearch" type="search" aria-label="Buscar en escena" placeholder="Nombre o número">
+   <select id="sceneList" aria-label="Elementos del mapa"></select>
+   <button id="sceneFocus">Seleccionar y enfocar</button>
    <h3 id="mapSelection">Selección</h3><div id="mapProps"></div>
    <h3>Comprobaciones</h3><div id="mapIssues" role="status"></div>
    <h3>Terreno nativo</h3>
    <label>Radio en unidades del mapa<input id="mapRadius" type="number" min="1" step="1"></label>
+   <label><input id="terrainOnly" type="checkbox">Exportar solo el suelo y la aparición</label>
+   <p>Los objetos, bloqueos, NPC y portales quedan solo en el JSON. La navegación exportada no los tiene en cuenta.</p>
    <button class="primary" id="mapBuild" disabled>Crear terreno nativo</button>
    <p id="mapBuildStatus" role="status" style="overflow-wrap:anywhere;user-select:text">Buscando generador local…</p>
    <button id="mapResurrection">Descargar punto TSV</button>

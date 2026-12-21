@@ -27,10 +27,12 @@ export function validateTerrain(data,radius,refs){
  return {m,row,w,h,x,y}
 }
 let busy=false
-export async function buildTerrain(data,radius,refs){
+export async function buildTerrain(data,radius,refs,terrainOnly=false){
  if(!available())throw Error('Falta el generador de terreno local.')
  if(busy)throw Error('Ya se está generando un terreno.')
- const {m,row,w,h,x,y}=validateTerrain(data,radius,refs)
+ const project=readMap(data)
+ const source=terrainOnly?{...project,items:project.items.filter(o=>o.kind==='spawn')}:project
+ const {m,row,w,h,x,y}=validateTerrain(source,radius,refs)
  if(m.heights&&!['GroundRelief.exe','BridgeRelief.exe'].every(f=>fs.existsSync(path.join(tools(),f))))throw Error('Falta el generador de relieve local.')
  busy=true
  let dir
@@ -67,11 +69,11 @@ export async function buildTerrain(data,radius,refs){
   const emr=fs.readFileSync(path.join(terrain,'Bridge.emr'))
   const cols=w/100+1
   if(![w,h,100,cols].every((n,i)=>emr.readInt32LE(i*4)===n)||emr.length!==16+cols*(h/100+1)||emr[16+Math.floor(y/100)*cols+Math.floor(x/100)]!==1)throw Error('La aparición no es transitable en el EMR.')
-  fs.writeFileSync(path.join(terrain,'Mapa.bridge.json'),JSON.stringify(m,null,2))
+  fs.writeFileSync(path.join(terrain,'Mapa.bridge.json'),JSON.stringify(project,null,2))
   fs.writeFileSync(path.join(terrain,'BridgeResurrection.tsv'),row)
   const folder=path.join(root,'Mapa-'+m.id+'-'+path.basename(dir).slice(-6))
   fs.renameSync(terrain,folder)
-  return {folder,id:m.id,width:w,height:h}
+  return {folder,id:m.id,width:w,height:h,omitted:project.items.length-m.items.length}
  }finally{
   busy=false
   if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})
