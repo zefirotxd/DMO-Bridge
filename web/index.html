@@ -104,8 +104,9 @@
    <h3>Terreno nativo</h3>
    <label>Radio en unidades del mapa<input id="mapRadius" type="number" min="1" step="1"></label>
    <label><input id="terrainOnly" type="checkbox">Exportar solo el suelo y la aparición</label>
-   <p>Los objetos, bloqueos, NPC y portales quedan solo en el JSON. La navegación exportada no los tiene en cuenta.</p>
+   <p>Si marcás esta opción, los objetos, bloqueos, NPC y portales solo se guardan en el JSON.</p>
    <button class="primary" id="mapBuild" disabled>Crear terreno nativo</button>
+   <label id="maskControl" hidden><input type="checkbox" id="showMask">Ver bloqueos EMR en rojo</label>
    <p id="mapBuildStatus" role="status" style="overflow-wrap:anywhere;user-select:text">Buscando generador local…</p>
    <button id="mapResurrection">Descargar punto TSV</button>
    <p>Solo para MapTool adaptado. Usa la aparición como centro. No instala el mapa en DMO.</p>

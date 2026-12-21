@@ -105,5 +105,10 @@ export function catalog(){
   try{if(fs.readSync(fd,bytes,0,length,offset)!==length)throw Error('Terreno incompleto.')}finally{fs.closeSync(fd)}
   return bytes
  }
- return {terrainBytes,items,list,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
+ function collisionFile(item){
+  if(!item||items.get(item.id)!==item||item.group!=='Objeto')throw Error('Objeto local no disponible.')
+  const name=item.nif.slice(0,-3)+'csp'
+  return file(name)?terrainBytes(name):null
+ }
+ return {terrainBytes,collisionFile,items,list,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
 }

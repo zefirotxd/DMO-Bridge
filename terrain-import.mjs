@@ -41,7 +41,7 @@ export function importTerrain(bytes,name,includeObjects=false){
    if(bytes.readUInt32LE(at+4)!==length-8)fail()
    layers.push(bytes.subarray(at+8,at+length))
   }
-  if(key!=='RootInfo'&&key!=='FieldExtra')continue
+  if(key!=='RootInfo'&&key!=='FieldExtra'&&key!=='PathExtra')continue
   if(blocks.has(key)||bytes.readUInt32LE(at+4)!==length-8)fail()
   blocks.set(key,bytes.subarray(at+8,at+length))
  }
@@ -63,7 +63,7 @@ export function importTerrain(bytes,name,includeObjects=false){
  }
  const map=readMap({...emptyMap(),name:name.slice(0,80),width:width/stride,height:height/stride,step:step*stride,heights})
  const stats={outside:0,invalid:0,duplicates:0}
- const seen=new Set()
+ const seen=new Set(),placements=[]
  for(const layer of layers){
   for(let p=0;p<layer.length;){
    if(layer.length-p<12){stats.invalid++;break}
@@ -82,9 +82,34 @@ export function importTerrain(bytes,name,includeObjects=false){
    const u=X/map.step,v=Y/map.step,x=Math.floor(u),y=Math.floor(v)
    if(x<0||y<0||x>=map.width||y>=map.height){stats.outside++;continue}
    if(map.items.length>=8192)throw Error('Más de 8192 objetos. Importá solo el relieve.')
+   placements.push({nif,values:[...rotation,X,Y,Z,scale],groups:record.readUInt32LE(348)})
    map.items.push({kind:'prop',id:map.items.length+1,x,y,w:1,h:1,ref:0,destX:0,destY:0,solid:false,nif,
     dx:u-x-.5,dy:v-y-.5,z:Math.round(Z-surface(map,u,v)),yaw:0,scale,rotation})
   }
  }
- return {map:readMap(map),stride,stats,side:info.readUInt32LE(32),ppg:info.readUInt32LE(572)}
+ const paths=blocks.get('PathExtra')
+ if(includeObjects&&paths?.length>=28){
+  const count=paths.readUInt32LE(0)
+  let offset=28+9*count
+  if(count>65536||offset>paths.length)fail()
+  for(let i=0;i<count;i++){
+   const sides=4+2*paths[28+i]
+   if(sides>8||offset+8*sides>paths.length)fail()
+   const center=28+count+i*8,cx=paths.readFloatLE(center),cy=paths.readFloatLE(center+4)
+   const xs=new Set(),ys=new Set(),points=new Set()
+   for(let j=0;j<sides;j++){
+    const x=(cx+paths.readInt32LE(offset))/map.step,y=(cy+paths.readInt32LE(offset+4))/map.step
+    offset+=8;xs.add(x);ys.add(y);points.add(x+','+y)
+   }
+   const x=Math.min(...xs),y=Math.min(...ys),right=Math.max(...xs),top=Math.max(...ys)
+   if(sides!==4||xs.size!==2||ys.size!==2||points.size!==4||![x,y,right,top].every(Number.isInteger)||x<0||y<0||right>map.width||top>map.height){
+    stats.skippedPaths=(stats.skippedPaths||0)+1
+    continue
+   }
+   map.items.push({kind:'block',id:map.items.length+1,x,y,w:right-x,h:top-y,ref:0,destX:0,destY:0,solid:true,nif:''})
+  }
+ }
+ const result={map:readMap(map),stride,stats,side:info.readUInt32LE(32),ppg:info.readUInt32LE(572)}
+ Object.defineProperty(result,'placements',{value:placements})
+ return result
 }

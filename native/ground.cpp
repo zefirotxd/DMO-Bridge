@@ -84,7 +84,14 @@ int main(int argc,char** argv){
  loaded->generateCollisionPreprocessFor(agent,NULL);
  loaded->generatePathfindPreprocessFor(agent,NULL);
  long a[]={100,100,plane.heightAt(100,100)},b[]={plane.width-100,plane.height-100,plane.heightAt(plane.width-100,plane.height-100)};
- auto start=loaded->positionFor3DPoint(a),goal=loaded->positionFor3DPoint(b);
+ // A rounded sample on a slope can miss the surface. Only search vertically.
+ auto locate=[&](const long* point){
+  auto pos=loaded->positionFor3DPoint(point);
+  if(pos.cell<0)pos=loaded->positionNear3DPoint(point,0,20000);
+  if(pos.x!=point[0]||pos.y!=point[1])pos.cell=-1;
+  return pos;
+ };
+ auto start=locate(a),goal=locate(b);
  if(start.cell<0||goal.cell<0)return 6;
  auto route=loaded->findShortestPath(agent,NULL,start,goal);
  if(!route)return 6;
@@ -98,7 +105,7 @@ int main(int argc,char** argv){
   std::vector<unsigned char> cells(columns*rows,0);
   auto clear=[&](long x,long y){
    long point[]={x,y,plane.heightAt(x,y)};
-   auto pos=loaded->positionFor3DPoint(point);
+   auto pos=locate(point);
    return pos.cell>=0&&!loaded->testPointCollision(agent,NULL,pos);
   };
   for(long row=0;row<rows-1;row++){

@@ -57,7 +57,7 @@ export function createMapView(canvas,palette,load,dispose,events){
  const observer=new ResizeObserver(resize)
  observer.observe(canvas.parentElement)
  function floor(){
-  for(const obj of [...grid.children]){obj.geometry.dispose();obj.material.dispose();grid.remove(obj)}
+  for(const obj of [...grid.children]){obj.geometry.dispose();obj.material.map?.dispose();obj.material.dispose();grid.remove(obj)}
   const {map,check,reach,selected}=state,{width:w,height:h}=map
   const geometry=new T.PlaneGeometry(w,h,w,h).toNonIndexed()
   const pos=geometry.attributes.position
@@ -71,6 +71,15 @@ export function createMapView(canvas,palette,load,dispose,events){
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const plane=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}))
   plane.rotation.x=-Math.PI/2;plane.position.set(w/2,0,-h/2);grid.add(plane);ground=plane;ground.updateMatrixWorld()
+  if(state.mask){
+   const texture=new T.CanvasTexture(state.mask)
+   texture.colorSpace=T.SRGBColorSpace
+   texture.magFilter=texture.minFilter=T.NearestFilter
+   texture.generateMipmaps=false
+   const overlay=new T.Mesh(geometry.clone(),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))
+   overlay.rotation.copy(plane.rotation);overlay.position.copy(plane.position)
+   grid.add(overlay)
+  }
   const lines=[]
   const vertex=(x,y)=>lines.push(x,elevation(map,x,y)/map.step+.008,-y)
   for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){
@@ -174,7 +183,7 @@ export function createMapView(canvas,palette,load,dispose,events){
    const item=objects.find(o=>o.nif===nif)
    if(item&&!cache.has(nif)&&cache.size<12)cache.set(nif,{item})
   }
-  const stamp=JSON.stringify([map.width,map.height,map.step,map.heights,map.colors,map.items.map(o=>[o.x,o.y,o.w,o.h,o.solid,o.kind]),state.reach,state.selected])
+  const stamp=JSON.stringify([state.revision,!!state.mask,map.width,map.height,map.step,map.heights,map.colors,map.items.map(o=>[o.x,o.y,o.w,o.h,o.solid,o.kind]),state.reach,state.selected])
   if(signature!==stamp){floor();signature=stamp}
   ghost.visible=false;brushLine.visible=false;populate();fill()
  }

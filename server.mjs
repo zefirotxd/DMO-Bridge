@@ -90,7 +90,7 @@ const server=http.createServer(async(req,res)=>{
    const {map,radius,terrainOnly}=JSON.parse(Buffer.concat(chunks).toString())
    const maps=new Map(mapReferences().maps.map(m=>[m.id,m]))
    if(!maps.size)return json({error:'Se necesitan las referencias de mapas para comprobar el ID.'},422)
-   return json(await buildTerrain(map,radius,{maps},terrainOnly===true))
+   return json(await buildTerrain(map,radius,{maps},terrainOnly===true,db))
   }
   if(url.pathname==='/kfm'&&manager){
    const from=url.searchParams.get('from')

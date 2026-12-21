@@ -6,7 +6,28 @@ export function initMapEditor(catalog,pause,load,dispose){
  const dialog=$('mapDialog'),canvas=$('mapCanvas'),ctx=canvas.getContext('2d')
  const palette={select:'#b5c2d0',spawn:'#5ae4c1',npc:'#f1c573',portal:'#b29bff',prop:'#79bcfa',block:'#dc8377'}
  const history=[],future=[],refs={}
+ let mask=null,revision=0
+ function invalidateMask(){
+  mask=null;revision++
+  $('maskControl').hidden=true;$('showMask').checked=false
+ }
+ function setMask(data){
+  const columns=data.width/100,rows=data.height/100
+  const bits=atob(data.mask)
+  const c=document.createElement('canvas')
+  c.width=columns;c.height=rows
+  const g=c.getContext('2d'),pixels=g.createImageData(columns,rows)
+  for(let k=0;k<rows*columns;k++){
+   if(!(bits.charCodeAt(k>>3)&(1<<(k&7))))continue
+   const offset=((rows-1-Math.floor(k/columns))*columns+k%columns)*4
+   pixels.data[offset]=255;pixels.data[offset+1]=46;pixels.data[offset+2]=51;pixels.data[offset+3]=185
+  }
+  g.putImageData(pixels,0,0)
+  mask=c;revision++;$('maskControl').hidden=false;$('showMask').checked=true;draw()
+ }
+ $('showMask').onchange=draw
  function remember(snapshot){
+  invalidateMask()
   history.push(snapshot);future.length=0
   while(history.length>1&&(history.length>50||history.reduce((sum,s)=>sum+s.length,0)>32000000))history.shift()
   $('mapRedo').disabled=true
@@ -123,7 +144,7 @@ export function initMapEditor(catalog,pause,load,dispose){
    for(const item of next.items)item.nif=aliases.get(canon(item.nif))||item.nif
    change(()=>{map=next;selected=null;tool='select';$('brushMode').value=''})
    if(dialog.open){mode(true);view.fit()}
-   readStatus.textContent=next.name+' · '+(data.colorWarning||(next.colors?'Color base importado. ':'Sin capa CST. '))+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid)+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
+   readStatus.textContent=next.name+' · '+(data.colorWarning||(next.colors?'Color base importado. ':'Sin capa CST. '))+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid+(data.stats.skippedPaths||0))+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
   }catch(error){readStatus.textContent=error.message}
   finally{importing=false;$('terrainCopy').disabled=!sourceList.value;$('terrainFileBtn').disabled=false}
  }
@@ -258,7 +279,7 @@ export function initMapEditor(catalog,pause,load,dispose){
     if(three&&o.nif)button(props,'Enfocar modelo',()=>view.focus(o.id))
     if(o.rotation)button(props,'Quitar giro importado',()=>change(()=>{delete o.rotation;o.yaw=0}))
     field(props,o,'z','Altura (u)');field(props,o,'yaw','Giro (°)');field(props,o,'scale','Escala')
-    if(o.kind==='prop')field(props,o,'solid','Bloquear paso','checkbox')
+    if(o.kind==='prop')field(props,o,'solid','Exigir colisión y bloquear en la grilla','checkbox')
     if(!objects.length)props.append('Conectá el catálogo para elegir un NIF.')
    }
    if(o.kind!=='spawn')button(props,'Duplicar elemento',()=>change(()=>{
@@ -280,7 +301,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  }
  function draw(){
   if(!dialog.open||!check)return
-  if(three){view.update({map,check,objects,selected,tool,brush:$('brushMode').value,radius:$('brushRadius').valueAsNumber,reach:$('mapReach').checked});return}
+  if(three){view.update({map,check,objects,selected,tool,mask:$('showMask').checked?mask:null,revision,brush:$('brushMode').value,radius:$('brushRadius').valueAsNumber,reach:$('mapReach').checked});return}
   const viewport=$('mapViewport')
   scale=Math.min((viewport.clientWidth-24)/map.width,(viewport.clientHeight-24)/map.height)
   if(scale<=0)return
@@ -304,6 +325,7 @@ export function initMapEditor(catalog,pause,load,dispose){
    ctx.fillRect(i*scale,y(j+1),scale,scale)
   }
   ctx.globalAlpha=1
+  if(mask&&$('showMask').checked){ctx.imageSmoothingEnabled=false;ctx.drawImage(mask,0,0,w,h)}
   ctx.beginPath()
   for(let i=0;i<=map.width;i++){ctx.moveTo(i*scale,0);ctx.lineTo(i*scale,h)}
   for(let i=0;i<=map.height;i++){ctx.moveTo(0,y(i));ctx.lineTo(w,y(i))}
@@ -362,7 +384,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  const build=$('mapBuild'),result=$('mapBuildStatus')
  fetch('/terrain').then(r=>r.json()).then(data=>{
   build.disabled=!data.available
-  result.textContent=data.available?'Terreno plano o esculpido con una aparición. Genera NIF, CST, XML y EMR en una carpeta nueva.':'El generador nativo requiere MapTool adaptado en el laboratorio local.'
+  result.textContent=data.available?'Terreno con aparición, obstáculos y objetos de Pack01. Se usan sus colisiones nativas. Genera NIF, CST, XML y EMR en una carpeta nueva.':'El generador nativo requiere MapTool adaptado en el laboratorio local.'
  }).catch(()=>{result.textContent='No se pudo comprobar el generador local.'})
  build.onclick=async()=>{
   build.disabled=true
@@ -372,7 +394,8 @@ export function initMapEditor(catalog,pause,load,dispose){
    const response=await fetch('/terrain',{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'terrain'},body:JSON.stringify({map,terrainOnly:$('terrainOnly').checked,radius:$('mapRadius').valueAsNumber})})
    const data=await response.json()
    if(!response.ok)throw Error(data.error||'No se pudo generar el terreno.')
-   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+(data.omitted?data.omitted+' elementos solo en el JSON. ':'')+'Sin instalar en DMO. Carpeta '+data.folder
+   if(snapshot===JSON.stringify(map))setMask(data)
+   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+(data.objects||data.walls?data.objects+' objetos · '+data.walls+' obstáculos · '+data.collisions+' contornos · '+data.blocked+' celdas EMR bloqueadas. ':'')+(data.omitted?data.omitted+' elementos solo en el JSON. ':'')+'Sin instalar en DMO. Carpeta '+data.folder
   }catch(error){result.textContent=error.message}
   finally{build.disabled=false}
  }
@@ -386,7 +409,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,terreno:check.terrain,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
  function restore(from,to){
   if(!from.length)return
-  to.push(JSON.stringify(map));map=JSON.parse(from.pop());selected=null;message();render()
+  invalidateMask();to.push(JSON.stringify(map));map=JSON.parse(from.pop());selected=null;message();render()
  }
  $('mapUndo').onclick=()=>restore(history,future)
  $('mapRedo').onclick=()=>restore(future,history)
