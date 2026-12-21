@@ -35,7 +35,9 @@ export function readMap(data){
  })
  const {heights}=data
  if(heights!==undefined&&(!Array.isArray(heights)||heights.length!==(data.width+1)*(data.height+1)||heights.some(z=>!integer(z,-1000000,1000000))))fail()
- return {...emptyMap(),...(heights?.some(Boolean)?{heights:heights.slice()}:{}),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
+ const {colors}=data
+ if(colors!==undefined&&(!Array.isArray(colors)||colors.length!==data.width*data.height||colors.some(c=>!integer(c,0,0xffffff))))fail()
+ return {...emptyMap(),...(colors?{colors:colors.slice()}:{}),...(heights?.some(Boolean)?{heights:heights.slice()}:{}),name:data.name,id:data.id,width:data.width,height:data.height,step:data.step,items}
 }
 export function addPoint(m,kind,x,y){
  if(kind==='spawn')m.items=m.items.filter(o=>o.kind!=='spawn')
@@ -55,6 +57,20 @@ export function surface(m,x,y){
  const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j
  const a=elevation(m,i,j),b=elevation(m,i+1,j),c=elevation(m,i,j+1),d=elevation(m,i+1,j+1)
  return u>=v?a*(1-u)+b*(u-v)+d*v:a*(1-v)+c*(v-u)+d*u
+}
+export function tint(m,x,y,radius,color,opacity){
+ if(!integer(radius,1,24)||!integer(color,0,0xffffff)||!integer(opacity,1,100))throw Error('Revisá el radio, el color y la intensidad.')
+ m.colors??=Array(m.width*m.height).fill(0xffffff)
+ for(let j=Math.max(0,Math.floor(y-radius));j<Math.min(m.height,y+radius);j++){
+  for(let i=Math.max(0,Math.floor(x-radius));i<Math.min(m.width,x+radius);i++){
+   const weight=Math.min(1,2*(1-Math.hypot(i+.5-x,j+.5-y)/radius))*opacity/100
+   if(weight<=0)continue
+   const k=j*m.width+i,old=m.colors[k]
+   let next=0
+   for(const shift of [0,8,16])next|=Math.round((old>>shift&255)*(1-weight)+(color>>shift&255)*weight)<<shift
+   m.colors[k]=next
+  }
+ }
 }
 export function sculpt(m,x,y,mode,radius,strength,target){
  if(!integer(radius,1,24)||!integer(strength,1,10000)||!integer(target,-1000000,1000000))throw Error('Revisá el radio, la fuerza y la altura objetivo.')

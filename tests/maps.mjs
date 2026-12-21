@@ -1,6 +1,6 @@
 import {validateTerrain} from '../terrain.mjs'
 import assert from 'node:assert/strict'
-import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,surface} from '../web/map-model.js'
+import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,surface,tint} from '../web/map-model.js'
 {
  const m=emptyMap()
  m.id=904
@@ -42,6 +42,17 @@ import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,
  assert.equal(b.items[2].yaw,45)
  assert.throws(()=>readMap({...a,heights:[NaN]}))
  assert.throws(()=>reuse(b,{...a,step:500},'items'))
+}
+{
+ const m=emptyMap()
+ tint(m,.5,.5,1,0x0011ff,100)
+ assert.equal(m.colors[0],0x0011ff)
+ assert.equal(m.colors[1],0xffffff)
+ tint(m,.5,.5,1,0xff1100,50)
+ assert.equal(m.colors[0],0x801180)
+ assert.deepEqual(readMap(m).colors,m.colors)
+ assert.throws(()=>readMap({...m,colors:[-1]}))
+ assert.throws(()=>tint(m,.5,.5,2,0,0))
 }
 const map=emptyMap()
 assert.deepEqual(analyze(map).terrain.levels.map(l=>l.level),[1,2,3])

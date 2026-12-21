@@ -6,15 +6,23 @@ La versión 0.18 edita un mismo proyecto JSON en 2D y 3D. El visor independiente
 
 ## Abrir un terreno existente
 
-En **Mapas → Importar terreno**, buscá el nombre de un mapa local de Pack01 o elegí **Abrir terreno NIF** para leer un archivo Gamebryo 20.3.0.9 compatible. El límite de archivo manual es 32 MiB. Pack01 se consulta en modo de solo lectura. La copia cambia el plano actual y se puede deshacer. Guardá el proyecto antes de cambiar de escena para conservarlo en disco.
+En **Mapas → Importar terreno**, buscá el nombre de un mapa local de Pack01 o elegí **Abrir NIF y color CST** para leer un archivo Gamebryo 20.3.0.9 compatible. El límite de archivo manual es 32 MiB. Pack01 se consulta en modo de solo lectura. La copia cambia el plano actual y se puede deshacer. Guardá el proyecto antes de cambiar de escena para conservarlo en disco.
 
 La copia empieza con ID cero y sin aparición. Lee las dimensiones y las alturas de FieldExtra, redondeadas a unidades enteras. Si supera 128 celdas por eje, reduce la resolución de la grilla manteniendo los límites del terreno. El mensaje de importación indica el muestreo y los registros omitidos. El relieve de colisión puede diferir de la superficie visual.
 
 Con **Incluir objetos 3D** se importan referencias a modelos, posición, giro y escala. El buscador de escena muestra hasta 150 coincidencias. Filtrá por nombre o número y pulsá **Seleccionar y enfocar**. Las coordenadas X e Y permiten ajustar posiciones dentro de una celda. El giro se aplica sobre la orientación importada. Los cambios se guardan en el JSON y las referencias requieren un catálogo local para mostrar la geometría.
 
-El visor prioriza el objeto seleccionado y conserva hasta 12 modelos distintos a la vez. En escenas con más de 150 elementos usa marcadores agrupados y limita las instancias detalladas a 100 más la selección. Los marcadores no representan colisiones. La importación no reconstruye las capas CST, las tablas de NPC, los portales funcionales ni las colisiones de cada objeto. No se escribe en Pack01. La exportación del suelo no es una copia jugable del mapa original.
+El visor prioriza el objeto seleccionado y conserva hasta 12 modelos distintos a la vez. En escenas con más de 150 elementos usa marcadores agrupados y limita las instancias detalladas a 100 más la selección. Los marcadores no representan colisiones. La importación no reconstruye las capas CST de detalle, las tablas de NPC, los portales funcionales ni las colisiones de cada objeto. No se escribe en Pack01. La exportación del suelo no es una copia jugable del mapa original.
 
 La prueba local `node tests/map-ui.mjs --lab --large` comprueba el guardado de una escena grande y la edición de DATS. Agregar `--terrain` verifica también la recuperación de alturas después de exportar un NIF esculpido.
+
+## Pintar el suelo
+
+Al importar de Pack01 se intenta leer automáticamente el color base. Para abrir archivos sueltos, seleccioná el NIF y su compañero con sufijo _BM.cst en la misma ventana. Se admite hasta 32 MiB por archivo manual. Si abrís el NIF solo, el proyecto parte sin colores.
+
+En **Esculpir en 3D**, elegí **Pintar color base**, seleccioná un color y ajustá radio e intensidad. Arrastrá sobre la superficie. La aplicación guarda un color RGB por celda en el JSON. La exportación nativa modifica únicamente el CST de la copia recién generada y verifica los colores antes de reabrir el terreno. No modifica Pack01.
+
+Se toma una muestra por celda. Este proceso no conserva todos los píxeles de las capas originales de mayor resolución. El resultado visual también depende de la iluminación y las texturas de detalle que use el cliente.
 
 ## Edición en 3D
 

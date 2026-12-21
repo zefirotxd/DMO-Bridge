@@ -86,5 +86,5 @@ export function importTerrain(bytes,name,includeObjects=false){
     dx:u-x-.5,dy:v-y-.5,z:Math.round(Z-surface(map,u,v)),yaw:0,scale,rotation})
   }
  }
- return {map:readMap(map),stride,stats}
+ return {map:readMap(map),stride,stats,side:info.readUInt32LE(32),ppg:info.readUInt32LE(572)}
 }

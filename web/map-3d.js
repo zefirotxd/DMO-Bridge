@@ -65,7 +65,7 @@ export function createMapView(canvas,palette,load,dispose,events){
   geometry.computeVertexNormals()
   const colors=[]
   for(let y=h-1;y>=0;y--)for(let x=0;x<w;x++){
-   const color=new T.Color(reach&&check.prev[y*w+x]>=0?0x21423d:0x20303e)
+   const color=new T.Color(map.colors?.[y*w+x]??(reach&&check.prev[y*w+x]>=0?0x21423d:0x20303e))
    for(let i=0;i<6;i++)colors.push(color.r,color.g,color.b)
   }
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -174,7 +174,7 @@ export function createMapView(canvas,palette,load,dispose,events){
    const item=objects.find(o=>o.nif===nif)
    if(item&&!cache.has(nif)&&cache.size<12)cache.set(nif,{item})
   }
-  const stamp=JSON.stringify([map.width,map.height,map.step,map.heights,map.items.map(o=>[o.x,o.y,o.w,o.h,o.solid,o.kind]),state.reach,state.selected])
+  const stamp=JSON.stringify([map.width,map.height,map.step,map.heights,map.colors,map.items.map(o=>[o.x,o.y,o.w,o.h,o.solid,o.kind]),state.reach,state.selected])
   if(signature!==stamp){floor();signature=stamp}
   ghost.visible=false;brushLine.visible=false;populate();fill()
  }

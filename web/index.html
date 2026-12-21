@@ -63,21 +63,26 @@
    <h3>Colocar</h3>
    <div id="mapTools"></div>
    <h3>Esculpir en 3D</h3>
-   <select id="brushMode" aria-label="Pincel"><option value="">Sin pincel</option><option value="raise">Elevar</option><option value="lower">Hundir</option><option value="smooth">Suavizar</option><option value="level">Nivelar hacia altura</option></select>
+   <select id="brushMode" aria-label="Pincel"><option value="">Sin pincel</option><option value="paint">Pintar color base</option><option value="raise">Elevar</option><option value="lower">Hundir</option><option value="smooth">Suavizar</option><option value="level">Nivelar hacia altura</option></select>
+   <div id="paintSettings" hidden>
+    <label>Color del suelo<input type="color" id="brushColor" value="#78a968"></label>
+    <label>Intensidad (%)<input type="number" id="brushOpacity" min="1" max="100" value="80"></label>
+    <p>Color por celda. Se guarda en el JSON y en la capa base CST del terreno.</p>
+   </div>
    <label>Radio (celdas)<input type="number" id="brushRadius" min="1" max="24" value="3"></label>
    <label>Fuerza (u)<input type="number" id="brushStrength" min="1" max="10000" value="250"></label>
    <label>Altura objetivo (u)<input type="number" id="brushTarget" value="0"></label>
    <p id="heightRange"></p>
    <h3>Importar terreno</h3>
    <label><input id="includeObjects" type="checkbox" checked>Incluir objetos 3D</label>
-   <button id="terrainFileBtn">Abrir terreno NIF</button>
-   <input type="file" id="terrainFile" accept=".nif" hidden>
+   <button id="terrainFileBtn">Abrir NIF y color CST</button>
+   <input type="file" id="terrainFile" multiple accept=".nif,.cst" hidden>
    <div id="packTerrains" hidden>
     <input type="search" id="terrainSearch" placeholder="Buscar mapa de Pack01…" aria-label="Buscar terreno local" style="width:100%">
     <select id="terrainSource" aria-label="Terreno de Pack01" style="width:100%"></select>
     <button id="terrainCopy">Crear copia editable</button>
    </div>
-   <p id="terrainRead" role="status">Crea una copia editable. Reemplaza el plano actual y permite deshacer. Los mapas grandes se muestrean con menor detalle.</p>
+   <p id="terrainRead" role="status">Podés elegir el NIF y su _BM.cst juntos. Crea una copia editable. Reemplaza el plano actual y permite deshacer. Los mapas grandes se muestrean con menor detalle.</p>
    <h3>Reutilizar otro plano</h3>
    <button id="importItems">Traer elementos</button><button id="importRelief">Traer relieve</button>
    <input id="reuseFile" type="file" accept=".json" hidden>

@@ -1,4 +1,4 @@
-import {readMap,emptyMap,analyze,kinds,addPoint,location,resurrectionTSV,sculpt,reuse,surface} from './map-model.js'
+import {readMap,emptyMap,analyze,kinds,addPoint,location,resurrectionTSV,sculpt,reuse,surface,tint} from './map-model.js'
 
 import {createMapView} from './map-3d.js'
 export function initMapEditor(catalog,pause,load,dispose){
@@ -28,7 +28,8 @@ export function initMapEditor(catalog,pause,load,dispose){
    paint(p,first){
     try{
      const before=first?JSON.stringify(map):null
-     sculpt(map,p.u,p.v,$('brushMode').value,$('brushRadius').valueAsNumber,$('brushStrength').valueAsNumber,$('brushTarget').valueAsNumber)
+     if($('brushMode').value==='paint')tint(map,p.u,p.v,$('brushRadius').valueAsNumber,parseInt($('brushColor').value.slice(1),16),$('brushOpacity').valueAsNumber)
+     else sculpt(map,p.u,p.v,$('brushMode').value,$('brushRadius').valueAsNumber,$('brushStrength').valueAsNumber,$('brushTarget').valueAsNumber)
      if(first){remember(before);$('mapUndo').disabled=false}
      message();range();draw()
     }catch(e){message(e.message)}
@@ -65,11 +66,16 @@ export function initMapEditor(catalog,pause,load,dispose){
   else input.value=obj[key]
   input.onchange=()=>change(()=>{
    const value=type==='checkbox'?input.checked:type==='number'?input.valueAsNumber:input.value
-   if(obj===map&&map.heights&&['width','height'].includes(key)&&value!==obj[key]){
+   if(obj===map&&(map.heights||map.colors)&&['width','height'].includes(key)&&value!==obj[key]){
     if(!Number.isInteger(value)||value<4||value>128)throw Error('Elegí una dimensión de 4 a 128 celdas.')
     const w=key==='width'?value:map.width,h=key==='height'?value:map.height
+    if(map.colors){
+     const colors=Array(w*h).fill(0xffffff)
+     for(let y=0;y<Math.min(h,map.height);y++)for(let x=0;x<Math.min(w,map.width);x++)colors[y*w+x]=map.colors[y*map.width+x]
+     map.colors=colors
+    }
     const resized=Array((w+1)*(h+1)).fill(0)
-    for(let y=0;y<=Math.min(h,map.height);y++)for(let x=0;x<=Math.min(w,map.width);x++)resized[y*(w+1)+x]=map.heights[y*(map.width+1)+x]
+    if(map.heights)for(let y=0;y<=Math.min(h,map.height);y++)for(let x=0;x<=Math.min(w,map.width);x++)resized[y*(w+1)+x]=map.heights[y*(map.width+1)+x]
     map.heights=resized
    }
    obj[key]=value
@@ -88,7 +94,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  }
  const sourceList=$('terrainSource'),readStatus=$('terrainRead')
  let importing=false
- async function importGround(file){
+ async function importGround(file,base){
   if(importing)return
   const previous=JSON.stringify(map)
   importing=true
@@ -100,8 +106,12 @@ export function initMapEditor(catalog,pause,load,dispose){
    const params=new URLSearchParams()
    if(!file)params.set('id',sourceList.value)
    if(include)params.set('objects','1')
+   if(base){
+    if(base.size>33554432||base.name.toLowerCase()!==file.name.slice(0,-4).toLowerCase()+'_bm.cst')throw Error('Elegí el _BM.cst del mismo terreno, de hasta 32 MB.')
+    params.set('split',file.size)
+   }
    const response=await fetch('/terrain-import?'+params,{
-    method:'POST',headers:{'X-Bridge':'terrain','Content-Type':'application/octet-stream'},body:file||null
+    method:'POST',headers:{'X-Bridge':'terrain','Content-Type':'application/octet-stream'},body:base?new Blob([file,base]):file||null
    })
    const data=await response.json()
    if(!response.ok)throw Error(data.error||'No se pudo leer el terreno.')
@@ -113,14 +123,17 @@ export function initMapEditor(catalog,pause,load,dispose){
    for(const item of next.items)item.nif=aliases.get(canon(item.nif))||item.nif
    change(()=>{map=next;selected=null;tool='select';$('brushMode').value=''})
    if(dialog.open){mode(true);view.fit()}
-   readStatus.textContent=next.name+' · '+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid)+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
+   readStatus.textContent=next.name+' · '+(data.colorWarning||(next.colors?'Color base importado. ':'Sin capa CST. '))+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid)+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
   }catch(error){readStatus.textContent=error.message}
   finally{importing=false;$('terrainCopy').disabled=!sourceList.value;$('terrainFileBtn').disabled=false}
  }
  $('terrainFileBtn').onclick=()=>$('terrainFile').click()
  $('terrainFile').onchange=e=>{
-  const file=e.target.files[0];e.target.value=''
-  if(file)importGround(file)
+  const files=[...e.target.files];e.target.value=''
+  if(!files.length)return
+  const file=files.find(f=>/\.nif$/i.test(f.name)),base=files.find(f=>/_bm\.cst$/i.test(f.name))
+  if(!file||files.length!==(base?2:1)){readStatus.textContent='Elegí un NIF y opcionalmente su archivo _BM.cst.';return}
+  importGround(file,base)
  }
  $('terrainCopy').onclick=()=>importGround(null)
  fetch('/terrain-import').then(r=>r.json()).then(rows=>{
@@ -167,6 +180,10 @@ export function initMapEditor(catalog,pause,load,dispose){
  }
  function render(){
   sceneList()
+  const painting=$('brushMode').value==='paint'
+  $('paintSettings').hidden=!painting
+  $('brushStrength').parentElement.hidden=painting
+  $('brushTarget').parentElement.hidden=painting
   range()
   check=analyze(map,objects.length?new Set(objects.map(o=>o.nif)):null,refs)
   $('mapRefs').textContent=refs.maps?.size||refs.npcs?.size?
@@ -277,6 +294,10 @@ export function initMapEditor(catalog,pause,load,dispose){
    ctx.fillStyle='#18332f'
    check.prev.forEach((prev,i)=>{if(prev!==-1)ctx.fillRect(i%map.width*scale,y(Math.floor(i/map.width)+1),scale,scale)})
   }
+  if(map.colors)map.colors.forEach((color,i)=>{
+   ctx.fillStyle='#'+color.toString(16).padStart(6,'0')
+   ctx.fillRect(i%map.width*scale,y(Math.floor(i/map.width)+1),scale,scale)
+  })
   if(map.heights)for(let j=0;j<map.height;j++)for(let i=0;i<map.width;i++){
    const z=surface(map,i+.5,j+.5)/map.step
    ctx.fillStyle=z>0?'#d3bd82':'#447ae6';ctx.globalAlpha=Math.min(.8,Math.abs(z)*.35)

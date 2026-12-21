@@ -15,7 +15,7 @@ SHA256 = 'f5109dc868ec38703ad8f305e0aceece717cb60d4889873f434017af4e96cccb'
 NAME = f'DMO-Bridge-{VERSION}-win-x64'
 DEST = ROOT / 'dist'
 FILES = """
-DMO-Bridge.exe server.mjs terrain.mjs terrain-import.mjs actor-export.mjs catalog.mjs kf-export.mjs kfm.mjs
+DMO-Bridge.exe server.mjs terrain.mjs terrain-import.mjs terrain-color.mjs actor-export.mjs catalog.mjs kf-export.mjs kfm.mjs
 static-glb.mjs maps.mjs project.mjs workshop.mjs web/app.js web/index.html web/style.css
 web/textures.js web/projects.js web/audit.js web/prepare.js web/preflight.js web/map-model.js web/map-editor.js web/map-3d.js examples/Baliza.glb docs/GUIA.md docs/INSTALACION.md
 docs/ARQUITECTURA.md docs/PENDIENTES.md docs/MAPAS.md README.md CHANGELOG.md SECURITY.md Vista-previa.png

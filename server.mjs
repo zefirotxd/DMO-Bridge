@@ -1,3 +1,4 @@
+import {sampleBase} from './terrain-color.mjs'
 import {importTerrain} from './terrain-import.mjs'
 import {available,buildTerrain} from './terrain.mjs'
 import {kfmEditor} from './kfm.mjs'
@@ -62,13 +63,21 @@ const server=http.createServer(async(req,res)=>{
     const [name,width,height]=terrains[key]
     const result=importTerrain(db.terrainBytes('Data\\'+name),path.win32.basename(name,'.nif'),objects)
     if(result.map.width*result.map.step!==Number(width)||result.map.height*result.map.step!==Number(height))throw Error('Las dimensiones no coinciden con el catálogo.')
+    try{
+     result.map.colors=sampleBase(db.terrainBytes('Data\\'+name.slice(0,-4)+'_BM.cst'),result)
+    }catch{result.colorWarning='No se pudo leer la capa de color base.'}
     return json(result)
    }
    const size=Number(req.headers['content-length'])
-   if(req.headers['content-type']!=='application/octet-stream'||!Number.isSafeInteger(size)||size<1||size>33554432)return json({error:'Elegí un NIF de hasta 32 MB.'},413)
+   if(req.headers['content-type']!=='application/octet-stream'||!Number.isSafeInteger(size)||size<1||size>67108864)return json({error:'Elegí un NIF de hasta 32 MB y su CST opcional.'},413)
+   const split=Number(url.searchParams.get('split')??size)
+   if(!Number.isInteger(split)||split<1||split>size||split>33554432||size-split>33554432)return json({error:'Límite de 32 MB por archivo.'},413)
    const chunks=[]
    for await(const chunk of req)chunks.push(chunk)
-   return json(importTerrain(Buffer.concat(chunks),'Terreno importado',objects))
+   const bytes=Buffer.concat(chunks)
+   const result=importTerrain(bytes.subarray(0,split),'Terreno importado',objects)
+   if(split<size)result.map.colors=sampleBase(bytes.subarray(split),result)
+   return json(result)
   }
   if(url.pathname==='/terrain'){
    if(req.method==='GET')return json({available:enabled&&available()})

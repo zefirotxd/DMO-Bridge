@@ -1,3 +1,4 @@
+import {writeBase} from './terrain-color.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {execFile} from 'node:child_process'
@@ -62,6 +63,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false){
   fs.copyFileSync(path.join(terrain,'Bridge.xml'),path.join(dir,'ToolData/Ground_Dummy.xml'))
   for(const stage of ['Creación','Reapertura en editor','Reapertura en motor']){
    await execute(m.heights?'BridgeRelief':'BridgeTerrain',[],stage,stage==='Reapertura en motor'?{BRIDGE_RUNTIME:'1'}:{})
+   if(stage==='Creación'&&m.colors)writeBase(path.join(terrain,'Bridge_BM.cst'),m)
    const log=fs.readFileSync(path.join(dir,'terrain.log'),'utf8').replaceAll('\r','')
    if((m.heights&&!log.includes('relief'))||!log.includes(stage==='Creación'?'\ncreate\n':'\nreload\n')||!log.includes('dimensions '+(m.width+1)+' '+(m.height+1)+' grid '+m.step+' leaves 4\n')||!log.endsWith('done\n'))throw Error(stage+' sin confirmar.')
   }
