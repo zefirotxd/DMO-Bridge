@@ -44,3 +44,11 @@ En modo demo las tablas no se consultan. Los destinos de otros mapas solo se con
 | Recuperación | Se puede retirar la copia de prueba y recuperar el estado anterior. |
 
 Estos requisitos siguen pendientes. No modifiques Pack01 o Pack03 con el JSON del editor.
+
+## Punto experimental de reaparición
+
+En el editor, colocá una aparición, asigná un ID nuevo y resolvé los avisos del plano. Ingresá un radio entero positivo en unidades del mundo y elegí **Descargar punto TSV**. El radio se indica para la descarga y no se guarda en el proyecto.
+
+El archivo `BridgeResurrection.tsv` contiene una fila sin encabezado con cuatro enteros separados por tabulaciones (ID de mapa, X, Y y radio). Se toma el centro de la celda de aparición como propuesta de reaparición. El círculo completo debe quedar dentro del plano sin tocar obstáculos ni objetos marcados como sólidos. Sin tablas locales, el editor avisa que no pudo comprobar si el ID está ocupado.
+
+Este formato corresponde al lector experimental local de MapTool. La distribución pública no incluye ese lector. El TSV no sustituye las tablas del juego ni genera terreno, colisión 3D o navegación. Antes de usar el punto hay que verificar el origen de coordenadas, la altura y el tránsito en el terreno final.

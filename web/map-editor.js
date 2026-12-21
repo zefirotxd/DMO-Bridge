@@ -1,4 +1,4 @@
-import {readMap,emptyMap,analyze,kinds,addPoint,location} from './map-model.js'
+import {readMap,emptyMap,analyze,kinds,addPoint,location,resurrectionTSV} from './map-model.js'
 
 import {createMapView} from './map-3d.js'
 export function initMapEditor(catalog,pause,load,dispose){
@@ -191,10 +191,17 @@ export function initMapEditor(catalog,pause,load,dispose){
  }
  function download(name,data){
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
  $('mapSave').onclick=()=>{download('Mapa-'+map.id+'.bridge.json',map);saved=JSON.stringify(map);message('Descarga solicitada. Conservá el JSON para reabrir el plano.')}
+ $('mapResurrection').onclick=()=>{
+  try{
+   const row=resurrectionTSV(map,$('mapRadius').valueAsNumber,objects.length?new Set(objects.map(o=>o.nif)):null,refs)
+   download('BridgeResurrection.tsv',new Blob([row],{type:'text/tab-separated-values'}))
+   message(refs.maps?.size?'Punto preparado para probar en MapTool.':'Punto preparado sin verificar el ID contra tablas locales.')
+  }catch(error){message(error.message)}
+ }
  $('mapReport').onclick=()=>download('Diagnostico-mapa-'+map.id+'.json',{mapa:map.name,id:map.id,terreno:check.terrain,cliente:'pendiente',servidor:'pendiente',mapasConsultados:refs.maps?.size||0,npcConsultados:refs.npcs?.size||0,avisos:check.issues,celdasAccesibles:check.reachable,elementos:map.items.map(o=>({...o,centro:location(map,o)}))})
  $('mapUndo').onclick=()=>{if(history.length){map=JSON.parse(history.pop());selected=null;message();render()}}
  $('mapNew').onclick=()=>change(()=>{map=emptyMap();tool='spawn';selected=null})

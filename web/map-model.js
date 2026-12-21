@@ -48,6 +48,22 @@ export function terrainLayout(m){
  }
  return {x:m.width+1,y:m.height+1,grid:m.step,width:m.width*m.step,height:m.height*m.step,levels}
 }
+export function resurrectionTSV(data,radius,catalog,refs){
+ const m=readMap(data)
+ if(!integer(radius,1,2147483647))throw Error('Indicá un radio entero positivo en unidades del mapa.')
+ const {issues,terrain,blocked}=analyze(m,catalog,refs)
+ if(issues.length)throw Error(issues[0].text)
+ const {x,y}=location(m,m.items.find(o=>o.kind==='spawn'))
+ if(radius>=Math.min(x,y,terrain.width-x,terrain.height-y))throw Error('El radio toca el límite del terreno.')
+ // Distance to the closest point of each occupied cell, including corners.
+ for(let i=0;i<blocked.length;i++){
+  if(!blocked[i])continue
+  const left=i%m.width*m.step,bottom=Math.floor(i/m.width)*m.step
+  const dx=Math.max(left-x,0,x-left-m.step),dy=Math.max(bottom-y,0,y-bottom-m.step)
+  if(dx*dx+dy*dy<=radius*radius)throw Error('El radio toca un obstáculo. Reducilo o mové la aparición.')
+ }
+ return [m.id,x,y,radius].join('\t')+'\r\n'
+}
 export function analyze(m,catalog,refs={}){
  const {width:w,height:h,items}=m
  const blocked=new Uint8Array(w*h),prev=new Int32Array(w*h).fill(-1)

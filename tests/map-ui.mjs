@@ -29,6 +29,10 @@ try{
   await page.mouse.click(b.x+(x+.5)*b.width/32,b.y+(23.5-y)*b.height/24)
  }
  await place('spawn',3,4)
+ await field('Radio en unidades del mapa',250)
+ const [point]=await Promise.all([page.waitForEvent('download'),page.click('#mapResurrection')])
+ assert.equal(point.suggestedFilename(),'BridgeResurrection.tsv')
+ assert.equal(await fs.readFile(await point.path(),'utf8'),'904\t3500\t4500\t250\r\n')
  await place('block',8,0);await field('Ancho',3);await field('Alto',14)
  await place('block',19,10);await field('Ancho',4);await field('Alto',14)
  await place('npc',5,17);await field('ID de NPC',90003)
