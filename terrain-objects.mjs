@@ -1,3 +1,4 @@
+import {portalBytes} from './terrain-tables.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import {location,surface} from './web/map-model.js'
@@ -40,10 +41,13 @@ export function checkCsp(bytes){
  return count
 }
 
-export function stageProps(map,dir,db){
- const items=map.items.filter(o=>o.kind==='prop')
+export function stageProps(map,dir,db,portals=new Map()){
+ const items=map.items.filter(o=>o.kind==='prop'||o.kind==='portal')
  const walls=map.items.filter(o=>o.kind==='block')
- if(!items.length&&!walls.length)return []
+ if(!items.length&&!walls.length){
+  if(map.items.some(o=>o.kind==='npc'))fs.writeFileSync(path.join(dir,'objects.bin'),Buffer.alloc(4),{flag:'wx'})
+  return []
+ }
  if(walls.length){
   const bytes=Buffer.alloc(4+16*walls.length)
   bytes.writeUInt32LE(walls.length)
@@ -58,6 +62,8 @@ export function stageProps(map,dir,db){
  const entries=items.map((o,i)=>{
   const item=known.get(canonical(o.nif))
   if(!item)throw Error('El modelo del objeto #'+o.id+' no figura en Pack01.')
+  if(item.portal===false)throw Error('El objeto #'+o.id+' usa un portal especial o incompatible. Elegí otro modelo.')
+  if(!!item.portal!==(o.kind==='portal'))throw Error('El modelo de #'+o.id+' no corresponde a la herramienta elegida. Revisá Objeto y Portal.')
   const name=item.nif.replace(/^\.\\/,'')
   if(!/^Data\\Map\\[\x20-\x7e]+\.nif$/i.test(name)||name.length>=160||
     name.split('\\').some(part=>!part||/[. ]$|[:/<>?"*|]/.test(part)))throw Error('Ruta incompatible en objeto #'+o.id+'.')
@@ -75,8 +81,9 @@ export function stageProps(map,dir,db){
   const offset=4+212*i,values=placement(map,o)
   records.write(name,offset,159,'ascii')
   values.forEach((n,k)=>records.writeFloatLE(n,offset+160+4*k))
-  return {id:o.id,name,values,groups:staged.get(name),solid:o.solid}
+  return {id:o.id,portal:portals.get(o.id),name,values,groups:staged.get(name),solid:o.solid}
  })
+ if(portals.size)fs.writeFileSync(path.join(dir,'portals.in'),portalBytes(entries.map(e=>e.portal),false),{flag:'wx'})
  fs.writeFileSync(path.join(dir,'objects.bin'),records,{flag:'wx'})
  return entries
 }
@@ -99,6 +106,11 @@ export function verifyProps(bytes,entries,walls){
   if(index<0)throw Error('Cambió la transformación del objeto #'+e.id+'.')
   const [p]=list.splice(index,1)
   if((e.groups&&p.groups!==e.groups)||(e.solid&&!p.groups))throw Error('No se pudo confirmar la colisión del objeto #'+e.id+'.')
+  if(e.portal){
+   const expected=[0,6,3,4,5,7,8,9].map(k=>e.portal[k])
+   if(!p.portal||expected.some((value,k)=>p.portal[k]!==value))throw Error('El NIF no conserva el destino o los radios del portal #'+e.id+'.')
+   e.portal[11]=p.objectId
+  }
   groups+=p.groups
  }
  return groups

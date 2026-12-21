@@ -40,7 +40,8 @@ export function catalog(){
   x.clips.sort((a,b)=>Number(a.id)-Number(b.id))
  }
  const map=new Map()
- for(const [,id,filename,hit] of table('pack01-instancias')){
+ for(const row of table('pack01-instancias')){
+  const [,id,filename,hit]=row
   if(hit!=='1'||!file(filename))continue
   const canon=filename.toLowerCase().replace(/^\.\\/,'')
   if(!map.has(canon)){
@@ -49,9 +50,19 @@ export function catalog(){
    map.set(canon,item);items.set(uid,item)
   }
   const item=map.get(canon);item.uses++
+  if(Number(row[10])&0x400)item.portal=true
   if(id==='19930'&&filename.includes('Truck'))item.instance=id
  }
- const list=[...items.values()].map(({id,group,name,nif,clips,instance,uses})=>({id,group,name,nif,count:clips.length,instance,uses}))
+ // Older instances can refer to a newer NIF that no longer carries the portal property.
+ for(const item of map.values())if(item.portal){
+  try{
+   const data=original(item)
+   const pos=data.indexOf('UserPropBuffer')
+   const props=data.toString('latin1',pos+18,pos+274)
+   if(pos<0||!/(?:^|[,\s])pt(?:[,\s]|\0|$)/.test(props)||/(?:^|[,\s])actor(?:[,\s]|\0|$)/.test(props))item.portal=false
+  }catch{item.portal=false}
+ }
+ const list=[...items.values()].map(({id,group,name,nif,clips,instance,uses,portal})=>({id,group,name,nif,count:clips.length,instance,uses,portal}))
  let pending=0
  function preview(id,action,rig=false,copies=null,kfSize=0,kfm=null){
   const item=items.get(id)

@@ -12,7 +12,9 @@ La copia empieza con ID cero y sin aparición. Lee las dimensiones y las alturas
 
 Con **Incluir objetos 3D** se importan referencias a modelos, posición, giro y escala. El buscador de escena muestra hasta 150 coincidencias. Filtrá por nombre o número y pulsá **Seleccionar y enfocar**. Las coordenadas X e Y permiten ajustar posiciones dentro de una celda. El giro se aplica sobre la orientación importada. Los cambios se guardan en el JSON y las referencias requieren un catálogo local para mostrar la geometría.
 
-El visor prioriza el objeto seleccionado y conserva hasta 12 modelos distintos a la vez. En escenas con más de 150 elementos usa marcadores agrupados y limita las instancias detalladas a 100 más la selección. Los marcadores no representan colisiones. La importación no reconstruye las capas CST de detalle, las tablas de NPC, los portales funcionales ni las colisiones de cada objeto. No se escribe en Pack01. La exportación del suelo no es una copia jugable del mapa original.
+El visor prioriza el objeto seleccionado y conserva hasta 12 modelos distintos a la vez. En escenas con más de 150 elementos usa marcadores agrupados y limita las instancias detalladas a 100 más la selección. Los marcadores no representan colisiones. El NIF puede incluir destinos y radios de portal. Las ubicaciones de NPC y la configuración vigente de los portales vienen de tablas separadas. La importación no reconstruye las capas CST de detalle ni las colisiones de cada objeto. No se escribe en Pack01. La exportación del suelo no es una copia jugable del mapa original.
+
+Al crear una copia desde Pack01, elegí **Sin tablas de Pack03** o **NPC y portales del mapa** con el ID de origen. Varios mapas pueden compartir el mismo NIF. Si Pack03 indica otras dimensiones, se muestra un aviso y se conservan las dimensiones del terreno y las posiciones en unidades originales. La opción con tablas trae los NPC por ID y posición, actualiza los portales normales por ID de objeto y muestra cuántos registros se omitieron. Sin modelo se usa un marcador. Si el destino original era el propio mapa y querés que ahora apunte a la copia, marcá la nueva llegada después de asignar el ID.
 
 La prueba local `node tests/map-ui.mjs --lab --large` comprueba el guardado de una escena grande y la edición de DATS. Agregar `--terrain` verifica también la recuperación de alturas después de exportar un NIF esculpido.
 
@@ -43,12 +45,26 @@ El terreno sigue siendo plano. La comprobación de rutas usa el rectángulo de l
 
 El editor admite hasta 8192 elementos por plano. La importación de proyectos JSON acepta hasta 16 MB. El alcance usa una búsqueda por anchura con cuatro vecinos, sin diagonales. El jugador se representa como un punto. Se comprueba que haya una aparición, que los puntos no coincidan ni queden dentro de obstáculos y que los destinos locales estén dentro de los límites. Un recorrido 2D válido no garantiza que el cliente pueda cargar o recorrer el mapa.
 
+## NPC y portales en el laboratorio v487
+
+1. Agregá un **NPC** con un ID presente en las ubicaciones locales. Cada ID admite una única posición. El giro se edita en grados. El modelo elegido, la altura y la escala se conservan para la vista previa. La definición de juego se obtiene de la tabla global de NPC.
+2. Agregá un **Portal**, elegí un modelo normal del catálogo y ajustá el radio de acceso. Para un viaje interno, pulsá **Marcar llegada en este mapa** y hacé clic sobre el terreno. El círculo violeta marca el acceso y el dorado la llegada. Para otro mapa, ingresá el ID de destino, X, Y y radio. Usá posiciones enteras en unidades del mundo.
+3. Generá el terreno con la opción de solo suelo desmarcada. El editor revisa la ruta desde la aparición hasta cada NPC, portal y llegada local en el EMR generado con colisiones. Se verifica el centro de cada destino. El radio completo de llegada y la navegación en otros mapas requieren una prueba aparte.
+4. Volvé a abrir **Mapa.bridge.json** para recuperar toda la escena, incluidos los NPC. El NIF por sí solo no contiene la tabla de ubicaciones.
+
+El adaptador privado BridgeInteractions.exe incluye los fragmentos de integración en native/terrain-objects.inl al colocar los objetos y native/terrain-tables.inl antes de reabrir el NIF. El generador comprueba las transformaciones, radios y destinos guardados y usa el ID nativo de cada objeto para crear el vínculo. Los portales normales reciben el ID del mapa multiplicado por 1000 más su posición en la lista de portales, del 1 al 999. Los IDs pueden cambiar al quitar o reordenar portales. Los viajes por diálogo de NPC, actores especiales y reglas de mazmorra quedan fuera.
+
+**No reemplaces las tablas globales del cliente.** La carpeta Tables-test contiene solo los registros del mapa de prueba. MapNpc.bin guarda las ubicaciones y MapPortal.bin agrupa los portales del mapa. El lector nativo abre las tablas en dos procesos aislados, uno de editor y otro en modo de carga del motor. Esto no registra el mapa en un servidor ni verifica el traslado de un jugador.
+
+La prueba de lectura de todos los mapas locales se ejecuta con `node tests/map-sources.mjs`. La prueba integrada se ejecuta con `node tests/map-ui.mjs --lab --terrain --links`. Incluye la importación desde Pack03, la selección de una llegada en 3D, la generación nativa y la lectura del portal desde el NIF de salida.
+
 ## Referencias locales opcionales
 
-En la carpeta Investigacion-DMO-v487 se consultan dos TSV con cabecera, separados por tabulaciones. Los campos se leen según su posición. La distribución no incluye esas tablas.
+En la carpeta Investigacion-DMO-v487 se consultan archivos TSV con cabecera, separados por tabulaciones. Los campos se leen según su posición. La distribución no incluye esas tablas.
 
 - **pack03-mapas.tsv**. ID, nombre, ruta, música, ancho y alto. Se detectan IDs existentes y coordenadas de llegada fuera de los límites del mapa de destino.
-- **npc-en-mapas.tsv**. La primera columna contiene el ID del NPC. La ausencia de un ID en estas ubicaciones no prueba que sea inválido.
+- **pack03-npc.tsv** contiene el ID del NPC, mapa, X, Y y giro en radianes. Si falta este archivo, el diagnóstico puede consultar los IDs de **npc-en-mapas.tsv**.
+- **pack03-portales.tsv** aporta los destinos, radios e ID del objeto. La copia con tablas requiere ambos archivos de Pack03 además de la lista de mapas.
 
 En modo demo las tablas no se consultan. Los destinos de otros mapas solo se contrastan con los datos disponibles. No se comprueban obstáculos del mapa remoto, condiciones de acceso ni permisos del servidor.
 
@@ -101,7 +117,7 @@ Solo sirve para un rectángulo plano vacío. No incluye objetos, desniveles ni o
 
 En Mapas, elegí un ID libre, indicá un nombre y usá dimensiones pares con paso múltiplo de 100. Colocá una sola aparición y escribí el radio. Para una primera prueba sirven 32 × 24 celdas, paso 1000, aparición en columna 3 y fila 4 y radio 250. Pulsá **Crear terreno nativo**. La aplicación informa la ruta de una carpeta nueva en `dist/mapas`. Conservá una copia fuera de dist antes de limpiar las compilaciones.
 
-El generador admite terreno plano o esculpido con una aparición, objetos compatibles de Pack01 y obstáculos rectangulares. Si hay NPC o portales, se bloquea la operación salvo que marques **Exportar solo el suelo y la aparición**. En ese caso la navegación ignora los demás elementos y se guarda una copia completa de la escena en el JSON. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
+El generador admite terreno plano o esculpido con una aparición, objetos compatibles de Pack01, obstáculos rectangulares, NPC y portales normales. Al marcar **Exportar solo el suelo y la aparición**, la navegación ignora los demás elementos y se guarda una copia completa de la escena en el JSON. El JSON conserva el proyecto y el TSV propone un punto de reaparición. No se registra el mapa en el servidor. La prueba de carga proporciona el ID explícitamente al cargador de MapTool y no comprueba el registro de ese ID en el juego.
 
 El botón requiere Windows, referencias locales de mapas y una adaptación privada de MapTool. En `dist/maptool-sln` se necesitan BridgeTerrain.exe, ground.exe con soporte EMR, PathEngine.dll, ToolData y Data/Shaders. El ejecutable interactivo de MapTool no sustituye a BridgeTerrain.exe. El ZIP público no incluye el motor privado y mantiene el botón desactivado sin él.
 
@@ -123,4 +139,4 @@ En **Esculpir en 3D**, elegí Elevar, Hundir, Suavizar o Nivelar hacia altura. A
 
 **Guardar plano** conserva las alturas por vértice en el JSON. Las versiones anteriores pueden ignorar ese campo. **Traer relieve** reemplaza las alturas desde otro JSON con las mismas dimensiones y paso. **Traer elementos** agrega los elementos excepto la aparición, renumera identificadores y adapta los portales internos al nuevo ID. Requiere el mismo paso y posiciones que quepan en el destino. Revisá los avisos de superposición después de importar. **Duplicar elemento** copia las propiedades de la selección.
 
-La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. Faltan la pintura de texturas de detalle y la integración de NPC y portales.
+La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. Faltan la pintura de texturas de detalle y la integración de las tablas globales con el servidor.

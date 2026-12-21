@@ -15,7 +15,7 @@ Para activar el catálogo y las herramientas de Blender, seguí la [configuraci�
 
 ## Editor 3D de mapas
 
-En **Mapas → Editar en 3D** colocá, mové y orientá objetos y NPC en tiempo real. Conectá tu laboratorio para usar modelos NIF locales con texturas. Sin catálogo se muestran marcadores. [Controles y límites](docs/MAPAS.md)
+En **Mapas → Editar en 3D** colocá, mové y orientá objetos, NPC y portales en tiempo real. Podés marcar la llegada de un portal sobre el suelo y reutilizar ubicaciones de Pack03. La exportación local verifica las tablas parciales en el motor v487. Conectá tu laboratorio para usar modelos NIF locales con texturas. Sin catálogo se muestran marcadores. [Controles y límites](docs/MAPAS.md)
 
 ## Crear un plano
 

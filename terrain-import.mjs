@@ -82,8 +82,14 @@ export function importTerrain(bytes,name,includeObjects=false){
    const u=X/map.step,v=Y/map.step,x=Math.floor(u),y=Math.floor(v)
    if(x<0||y<0||x>=map.width||y>=map.height){stats.outside++;continue}
    if(map.items.length>=8192)throw Error('Más de 8192 objetos. Importá solo el relieve.')
-   placements.push({nif,values:[...rotation,X,Y,Z,scale],groups:record.readUInt32LE(348)})
-   map.items.push({kind:'prop',id:map.items.length+1,x,y,w:1,h:1,ref:0,destX:0,destY:0,solid:false,nif,
+   const isPortal=!!(record.readUInt32LE(340)&0x400)
+   const start=record.length-32
+   const portal=isPortal&&start>=368?[record.readUInt32LE(start),record.readUInt32LE(start+4),...Array.from({length:6},(_,i)=>record.readFloatLE(start+8+4*i))]:null
+   const whole=(n,max=2147483647)=>Number.isFinite(n)&&n>=0&&n<=max?Math.round(n):0
+   const link=isPortal?{kind:'portal',ref:whole(portal?.[1]),srcRadius:whole(portal?.[4],1000000)||500,
+    destX:whole(portal?.[5]),destY:whole(portal?.[6]),destRadius:whole(portal?.[7],1000000)||500}:{kind:'prop',ref:0,destX:0,destY:0}
+   placements.push({nif,objectId:id,portal,values:[...rotation,X,Y,Z,scale],groups:record.readUInt32LE(348)})
+   map.items.push({...link,id:map.items.length+1,x,y,w:1,h:1,solid:false,nif,
     dx:u-x-.5,dy:v-y-.5,z:Math.round(Z-surface(map,u,v)),yaw:0,scale,rotation})
   }
  }

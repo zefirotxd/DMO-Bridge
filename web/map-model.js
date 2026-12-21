@@ -18,9 +18,10 @@ export function readMap(data){
   ids.add(v.id)
   const {id,kind,x,y,w,h,ref,destX,destY,solid,nif}=v
   const item={id,kind,x,y,w,h,ref,destX,destY,solid,nif}
-  if(kind==='prop'||kind==='npc'){
+  if(['prop','npc','portal'].includes(kind)){
    const {z=0,yaw=0,scale=1}=v
-   if(!integer(z,-1000000,1000000)||!integer(yaw,-360,360)||!Number.isFinite(scale)||scale<=0||scale>100)fail()
+   const validYaw=Number.isFinite(yaw)&&Math.abs(yaw)<=360&&(kind==='npc'||Number.isInteger(yaw))
+   if(!integer(z,-1000000,1000000)||!validYaw||!Number.isFinite(scale)||scale<=0||scale>100)fail()
    Object.assign(item,{z,yaw,scale})
    if(v.rotation!==undefined){
     if(!Array.isArray(v.rotation)||v.rotation.length!==9||v.rotation.some(n=>!Number.isFinite(n)||Math.abs(n)>1.001))fail()
@@ -30,6 +31,11 @@ export function readMap(data){
     if(!Number.isFinite(v[key])||Math.abs(v[key])>.5)fail()
     item[key]=v[key]
    }
+  }
+  if(kind==='portal'){
+   const {srcRadius=500,destRadius=500}=v
+   if(![srcRadius,destRadius].every(n=>integer(n,1,1000000)))fail()
+   Object.assign(item,{srcRadius,destRadius})
   }
   return item
  })
@@ -43,7 +49,8 @@ export function addPoint(m,kind,x,y){
  if(kind==='spawn')m.items=m.items.filter(o=>o.kind!=='spawn')
  const id=1+Math.max(0,...m.items.map(o=>o.id))
  const item={id,kind,x,y,w:1,h:1,ref:0,destX:0,destY:0,nif:'',solid:kind==='block'}
- if(kind==='prop'||kind==='npc')Object.assign(item,{z:0,yaw:0,scale:1})
+ if(['prop','npc','portal'].includes(kind))Object.assign(item,{z:0,yaw:0,scale:1})
+ if(kind==='portal')Object.assign(item,{srcRadius:500,destRadius:500})
  m.items.push(item)
  return item
 }
@@ -142,12 +149,16 @@ export function analyze(m,catalog,refs={}){
  if(!m.name.trim())mark(null,'Falta el nombre del mapa.')
  if(refs.maps?.has(m.id))mark(null,'El ID ya pertenece a '+refs.maps.get(m.id).name+' en v487. Elegí otro para tu mapa nuevo.')
  if(!m.id)mark(null,'Asigná un ID de mapa para revisar los destinos.')
- const points=new Set()
+ const points=new Set(),npcIds=new Set()
  for(const o of items){
   if(o.kind==='block'||o.kind==='prop'&&o.solid){
    for(let y=o.y;y<o.y+o.h;y++)blocked.fill(1,key(o.x,y),key(o.x+o.w,y))
   }
   if(o.kind==='prop'&&(!o.nif||catalog&&!catalog.has(o.nif)))mark(o,'Elegí un NIF del catálogo local.')
+  if(o.kind==='npc'&&o.ref){
+   if(npcIds.has(o.ref))mark(o,'El ID de NPC ya se usa en otra ubicación.')
+   npcIds.add(o.ref)
+  }
   if(o.kind==='npc'&&!o.ref)mark(o,'Falta el ID del NPC.')
   if(o.kind==='npc'&&o.ref&&refs.npcs?.size&&!refs.npcs.has(o.ref))mark(o,'El ID no figura en las ubicaciones NPC locales. Revisá la ficha.')
   if(o.kind==='portal'&&o.ref&&o.ref!==m.id&&refs.maps?.size){

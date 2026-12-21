@@ -19,7 +19,9 @@ Orden propuesto después de la versión 0.17. Las pruebas del visor, la comproba
 ## Mapas
 
 - [x] Crear y reabrir planos con obstáculos, objetos, aparición, NPC y portales. Validar alcance en grilla e IDs con tablas locales.
-- [ ] Construir una copia de terreno 3D con alturas, texturas y distribución de instancias. Comprobar su lectura con Gamebryo.
+- [x] Generar terreno con alturas, color base, objetos, obstáculos y colisiones. Reabrirlo en el editor y el motor.
+- [x] Importar ubicaciones de Pack03 y comprobar las tablas parciales de NPC y portales normales con los lectores nativos.
+- [ ] Completar las capas de textura de detalle, los portales por diálogo de NPC y las condiciones de mazmorras.
 - [ ] Generar y verificar la navegación y las colisiones independientes del modelo visible.
 - [ ] Validar los registros de cliente y servidor, la entrada y salida por portal y la reconexión en un entorno de prueba. [Criterios de aceptación](MAPAS.md)
 

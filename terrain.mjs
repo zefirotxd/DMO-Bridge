@@ -1,3 +1,4 @@
+import {interactions,writeTables,checkAccess} from './terrain-tables.mjs'
 import {stageProps,verifyProps} from './terrain-objects.mjs'
 import {writeBase} from './terrain-color.mjs'
 import fs from 'node:fs'
@@ -20,13 +21,14 @@ export function validateTerrain(data,radius,refs){
    if((i%(m.width+1)&&Math.abs(z-m.heights[i-1])>m.step)||(i>m.width&&Math.abs(z-m.heights[i-m.width-1])>m.step))throw Error('Hay pendientes mayores a 45°. Suavizá el relieve antes de exportar.')
   }
  }
- if(m.items.some(o=>!['spawn','prop','block'].includes(o.kind)))throw Error('Esta versión solo admite aparición, obstáculos y objetos de Pack01. Marcá exportar solo el suelo para omitir los demás elementos.')
  const row=resurrectionTSV(m,radius,null,refs)
+ if(m.items.some(o=>o.kind==='npc')&&refs?.npcs&&!refs.npcs.size)throw Error('Faltan las ubicaciones de referencia para verificar los NPC.')
+ const tables=interactions(m)
  const w=m.step*m.width,h=m.step*m.height
  if((w/100+1)*(h/100+1)>4000000)throw Error('La cuadrícula EMR supera cuatro millones de celdas.')
  const {x,y}=location(m,m.items.find(o=>o.kind==='spawn'))
  if(Math.min(x,y,w-x,h-y)<=radius+100)throw Error('Dejá más de 100 unidades entre el radio y el borde de navegación.')
- return {m,row,w,h,x,y}
+ return {m,row,w,h,x,y,tables}
 }
 let busy=false
 export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
@@ -34,7 +36,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
  if(busy)throw Error('Ya se está generando un terreno.')
  const project=readMap(data)
  const source=terrainOnly?{...project,items:project.items.filter(o=>o.kind==='spawn')}:project
- const {m,row,w,h,x,y}=validateTerrain(source,radius,refs)
+ const {m,row,w,h,x,y,tables}=validateTerrain(source,radius,refs)
  if(m.heights&&!['GroundRelief.exe','BridgeRelief.exe'].every(f=>fs.existsSync(path.join(tools(),f))))throw Error('Falta el generador de relieve local.')
  busy=true
  let dir
@@ -48,11 +50,13 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
   for(const f of ['ToolData','Data/Shaders'])fs.cpSync(path.join(tools(),f),path.join(dir,f),{recursive:true})
   fs.writeFileSync(path.join(dir,'terrain.in'),[m.width,m.height,m.step,m.id].join(' '))
   fs.writeFileSync(path.join(dir,'BridgeResurrection.tsv'),row)
-  const props=stageProps(m,dir,db)
+  const props=stageProps(m,dir,db,tables.portals)
   const walls=m.items.filter(o=>o.kind==='block')
   const scene=props.length+walls.length
-  if(scene&&!fs.existsSync(path.join(tools(),'BridgeObjects.exe')))throw Error('Falta el adaptador de objetos local.')
-  const worker=scene?'BridgeObjects':m.heights?'BridgeRelief':'BridgeTerrain'
+  const linked=tables.npcs.length+tables.portals.size
+  if(linked&&!fs.existsSync(path.join(tools(),'BridgeInteractions.exe')))throw Error('Falta el adaptador local de NPC y portales.')
+  if(scene&&!linked&&!fs.existsSync(path.join(tools(),'BridgeObjects.exe')))throw Error('Falta el adaptador de objetos local.')
+  const worker=linked?'BridgeInteractions':scene?'BridgeObjects':m.heights?'BridgeRelief':'BridgeTerrain'
   let collisions=0,blocked=0
   const execute=async(name,args,stage,extra={})=>{
    try{
@@ -61,7 +65,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
     const log=path.join(dir,'terrain.log')
     const last=fs.existsSync(log)?fs.readFileSync(log,'utf8').trim().split('\n').at(-1):''
     const item=last.startsWith('object ')?props[Number(last.slice(7))]:null
-    const reason={43:'modelo ilegible',44:'el modelo es un portal',45:'modelo sin nodo',46:'sin límites de geometría'}[e.code]
+    const reason={43:'modelo ilegible',44:'tipo de portal incompatible',55:'registro incompleto de portal',56:'objeto de portal inválido',57:'tabla de NPC inválida',58:'portal sin vínculo',45:'modelo sin nodo',46:'sin límites de geometría'}[e.code]
     throw Error(stage+' falló'+(item?' en el objeto #'+item.id:'')+' ('+(e.killed?'tiempo agotado':reason||e.code)+').')
    }
   }
@@ -84,6 +88,11 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
     blocked=Number(match[1])
     collisions=verifyProps(fs.readFileSync(path.join(terrain,'Bridge.nif')),props,walls)
    }
+   if(stage==='Creación')writeTables(terrain,tables)
+   else if(linked){
+    const lines=log.split('\n')
+    if((tables.npcs.length&&!lines.includes('npcs '+tables.npcs.length))||(tables.portals.size&&!lines.includes('portals '+tables.portals.size)))throw Error(stage+' no confirmó las tablas de NPC y portales.')
+   }
    if((m.heights&&!log.includes('relief'))||!log.includes(stage==='Creación'?'\ncreate\n':'\nreload\n')||!log.includes('dimensions '+(m.width+1)+' '+(m.height+1)+' grid '+m.step+' leaves 4\n')||!log.endsWith('done\n'))throw Error(stage+' sin confirmar.')
   }
   for(const ext of files)if(!fs.statSync(path.join(terrain,'Bridge'+ext)).size)throw Error('Archivo vacío '+ext)
@@ -102,6 +111,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
     }
    }
   }
+  checkAccess(m,emr)
   fs.writeFileSync(path.join(terrain,'Mapa.bridge.json'),JSON.stringify(project,null,2))
   fs.writeFileSync(path.join(terrain,'BridgeResurrection.tsv'),row)
   const folder=path.join(root,'Mapa-'+m.id+'-'+path.basename(dir).slice(-6))
@@ -112,7 +122,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
    const k=j*columns+i
    if(!emr[16+j*cols+i])mask[k>>3]|=1<<(k&7)
   }
-  return {mask:mask.toString('base64'),folder,id:m.id,width:w,height:h,objects:props.length,walls:walls.length,collisions,blocked,omitted:project.items.length-m.items.length}
+  return {mask:mask.toString('base64'),folder,id:m.id,width:w,height:h,objects:props.length-tables.portals.size,npcs:tables.npcs.length,portals:tables.portals.size,walls:walls.length,collisions,blocked,omitted:project.items.length-m.items.length}
  }finally{
   busy=false
   if(dir)fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})

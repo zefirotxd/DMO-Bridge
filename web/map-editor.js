@@ -43,7 +43,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   $('mapDimension').textContent=on?'Ver 2D':'Editar en 3D'
   if(on&&!view)view=createMapView($('mapWorld'),palette,load,dispose,{
    select(id){selected=id;render()},
-   place(x,y){change(()=>{selected=addPoint(map,tool,x,y).id;tool='select'})},
+   place,
    move(id,pos){change(()=>Object.assign(map.items.find(o=>o.id===id),pos))},
    coords(x,y,z){$('mapCoords').textContent='X '+(x+.5)*map.step+' · Y '+(y+.5)*map.step+' · Z '+z},
    paint(p,first){
@@ -65,6 +65,18 @@ export function initMapEditor(catalog,pause,load,dispose){
  dialog.addEventListener('close',()=>view?.hide())
  let map=emptyMap(),tool='spawn',selected=null,drag=null,scale=1,check,objects=[],saved=JSON.stringify(map)
  const current=()=>map.items.find(o=>o.id===selected)
+ function place(x,y,u=x+.5,v=y+.5){
+  change(()=>{
+   if(tool==='arrival'){
+    const o=current()
+    if(o?.kind!=='portal'||!map.id)throw Error('Seleccioná un portal y asigná un ID al mapa.')
+    o.ref=map.id
+    o.destX=Math.min(map.width*map.step-1,Math.round(u*map.step))
+    o.destY=Math.min(map.height*map.step-1,Math.round(v*map.step))
+   }else selected=addPoint(map,tool,x,y).id
+   tool='select'
+  })
+ }
  function message(text=''){$('mapAlert').textContent=text;$('mapAlert').hidden=!text}
  function button(parent,title,fn){
   const b=document.createElement('button');b.textContent=title;b.onclick=fn;parent.append(b);return b
@@ -83,6 +95,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   const l=document.createElement('label'),input=document.createElement('input')
   l.textContent=label;input.type=type;input.setAttribute('aria-label',label)
   if(key==='scale')input.step='0.1'
+  if(key==='yaw'&&obj.kind==='npc')input.step='any'
   if(type==='checkbox')input.checked=obj[key]
   else input.value=obj[key]
   input.onchange=()=>change(()=>{
@@ -125,7 +138,10 @@ export function initMapEditor(catalog,pause,load,dispose){
    if(file&&file.size>33554432)throw Error('El NIF supera 32 MB.')
    const include=$('includeObjects').checked
    const params=new URLSearchParams()
-   if(!file)params.set('id',sourceList.value)
+   if(!file){
+    params.set('id',sourceList.value)
+    if($('terrainLinks').value)params.set('source',$('terrainLinks').value)
+   }
    if(include)params.set('objects','1')
    if(base){
     if(base.size>33554432||base.name.toLowerCase()!==file.name.slice(0,-4).toLowerCase()+'_bm.cst')throw Error('Elegí el _BM.cst del mismo terreno, de hasta 32 MB.')
@@ -144,7 +160,9 @@ export function initMapEditor(catalog,pause,load,dispose){
    for(const item of next.items)item.nif=aliases.get(canon(item.nif))||item.nif
    change(()=>{map=next;selected=null;tool='select';$('brushMode').value=''})
    if(dialog.open){mode(true);view.fit()}
-   readStatus.textContent=next.name+' · '+(data.colorWarning||(next.colors?'Color base importado. ':'Sin capa CST. '))+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid+(data.stats.skippedPaths||0))+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
+   const links=data.links
+   const detail=links?(links.warning?links.warning+' ':'')+'Pack03 #'+links.source+' · '+links.npcs+' NPC · '+links.portals+' portales normales · '+links.special+' viajes especiales y '+(links.skipped-links.special)+' registros incompatibles omitidos. ':''
+   readStatus.textContent=next.name+' · '+detail+(data.colorWarning||(next.colors?'Color base importado. ':'Sin capa CST. '))+(data.stride===1?'Cuadrícula original.':'Un vértice cada '+data.stride+' por eje.')+' '+next.items.length+' objetos. '+(data.stats.outside+data.stats.invalid+(data.stats.skippedPaths||0))+' registros fuera de límites o incompatibles. Elegí un ID nuevo y colocá la aparición.'
   }catch(error){readStatus.textContent=error.message}
   finally{importing=false;$('terrainCopy').disabled=!sourceList.value;$('terrainFileBtn').disabled=false}
  }
@@ -160,10 +178,18 @@ export function initMapEditor(catalog,pause,load,dispose){
  fetch('/terrain-import').then(r=>r.json()).then(rows=>{
   if(!rows.length)return
   $('packTerrains').hidden=false
+  const updateSources=()=>{
+   const select=$('terrainLinks')
+   const ids=sourceList.value?rows.find(r=>String(r.id)===sourceList.value)?.sources||[]:[]
+   select.replaceChildren(new Option('Sin tablas de Pack03',''),...ids.map(id=>new Option('NPC y portales del mapa '+id,id)))
+   select.hidden=!ids.length
+  }
+  sourceList.onchange=updateSources
   const filter=()=>{
    const q=$('terrainSearch').value.trim().toLowerCase()
    const matches=rows.filter(row=>row.name.toLowerCase().includes(q))
    sourceList.replaceChildren(...matches.map(row=>new Option(row.name.split('\\').pop()+' · '+row.width+' × '+row.height+' · '+row.name,row.id)))
+   updateSources()
    $('terrainCopy').disabled=importing||!matches.length
   }
   $('terrainSearch').oninput=filter;filter()
@@ -185,7 +211,8 @@ export function initMapEditor(catalog,pause,load,dispose){
   const q=$('sceneSearch').value.trim().toLowerCase()
   const options=[]
   for(const o of map.items){
-   const title='#'+o.id+' · '+(o.nif.split('\\').pop()||kinds[o.kind])
+   const label=o.kind==='npc'?'NPC '+o.ref:o.kind==='portal'?'Portal → '+o.ref:kinds[o.kind]
+   const title='#'+o.id+' · '+label+(o.nif?' · '+o.nif.split('\\').pop():'')
    if(!title.toLowerCase().includes(q))continue
    options.push(new Option(title,o.id,false,o.id===selected))
    if(options.length===150)break
@@ -200,6 +227,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   render();view.focus(selected)
  }
  function render(){
+  if(tool==='arrival'&&current()?.kind!=='portal')tool='select'
   sceneList()
   const painting=$('brushMode').value==='paint'
   $('paintSettings').hidden=!painting
@@ -229,7 +257,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   if(o){
    const pos=location(map,o)
    props.textContent='Centro · X '+pos.x.toFixed(2)+'   Y '+pos.y.toFixed(2)
-   if(o.kind==='prop'||o.kind==='npc'){
+   if(['prop','npc','portal'].includes(o.kind)){
     for(const axis of ['x','y']){
      const label=document.createElement('label'),input=document.createElement('input')
      label.textContent='Posición '+axis.toUpperCase()+' (u)'
@@ -248,6 +276,7 @@ export function initMapEditor(catalog,pause,load,dispose){
    }
    if(o.kind==='npc')field(props,o,'ref','ID de NPC')
    if(o.kind==='portal'){
+    field(props,o,'srcRadius','Radio de acceso (u)')
     field(props,o,'ref','ID destino')
     const dest=refs.maps?.get(o.ref)
     if(dest&&o.ref!==map.id){
@@ -256,11 +285,25 @@ export function initMapEditor(catalog,pause,load,dispose){
      props.append(hint)
     }
     field(props,o,'destX','X destino (u)');field(props,o,'destY','Y destino (u)')
+    field(props,o,'destRadius','Radio de llegada (u)')
+    const picking=tool==='arrival'
+    const pick=button(props,picking?'Cancelar selección de llegada':'Marcar llegada en este mapa',()=>{
+     tool=picking?'select':'arrival';$('brushMode').value='';render()
+    })
+    pick.disabled=!map.id
+    if(picking)props.append('Hacé clic en el suelo para fijar la llegada. Se usará el ID de este mapa.')
+    else if(!map.id)props.append('Asigná un ID al mapa para marcar una llegada local.')
+    else if(o.ref===map.id)props.append('Violeta indica el acceso y dorado la llegada.')
    }
-   if(o.kind==='prop'||o.kind==='npc'){
-    const models=objects.filter(item=>item.group===(o.kind==='npc'?'Npc':'Objeto'))
+   if(['prop','npc','portal'].includes(o.kind)){
+    const models=objects.filter(item=>o.kind==='npc'?item.group==='Npc':item.group==='Objeto'&&(o.kind==='portal'?item.portal===true:item.portal===undefined))
+    if(o.kind==='portal'&&!models.some(item=>item.nif===o.nif)){
+     const hint=document.createElement('p')
+     hint.textContent=o.nif?'El modelo importado no está confirmado como portal normal. Elegí otro antes de generar el terreno.':'Elegí un modelo de portal para generar el terreno.'
+     props.append(hint)
+    }
     const list=document.createElement('select')
-    list.setAttribute('aria-label',o.kind==='npc'?'Modelo NPC':'Objeto NIF')
+    list.setAttribute('aria-label',o.kind==='npc'?'Modelo NPC':o.kind==='portal'?'Modelo de portal':'Objeto NIF')
     list.add(new Option('Elegí un modelo',''))
     for(const item of models)list.add(new Option(item.name+' · '+(item.instance||item.id),item.nif))
     if(o.nif&&!models.some(item=>item.nif===o.nif))list.add(new Option(o.nif,o.nif))
@@ -275,7 +318,7 @@ export function initMapEditor(catalog,pause,load,dispose){
      if(matches.some(x=>x.nif===o.nif))list.value=o.nif
     }
     props.append(search,list)
-    if(o.kind==='npc')props.append('El modelo visual se elige por separado del ID del NPC.')
+    if(o.kind==='npc')props.append('MapNpc guarda el ID, la posición y el giro. El modelo, la altura y la escala solo afectan la vista previa.')
     if(three&&o.nif)button(props,'Enfocar modelo',()=>view.focus(o.id))
     if(o.rotation)button(props,'Quitar giro importado',()=>change(()=>{delete o.rotation;o.yaw=0}))
     field(props,o,'z','Altura (u)');field(props,o,'yaw','Giro (°)');field(props,o,'scale','Escala')
@@ -345,6 +388,15 @@ export function initMapEditor(catalog,pause,load,dispose){
     ctx.beginPath();ctx.arc(x+scale/2,top+scale/2,scale*.38,0,Math.PI*2)
     if(o.kind==='portal')ctx.stroke();else ctx.fill()
    }
+   if(o.id===selected&&o.kind==='portal'){
+    const center=location(map,o)
+    const radius=(px,py,r,color)=>{
+     ctx.beginPath();ctx.arc(px*scale/map.step,y(py/map.step),r*scale/map.step,0,Math.PI*2)
+     ctx.strokeStyle=color;ctx.stroke()
+    }
+    radius(center.x,center.y,o.srcRadius,palette.portal)
+    if(o.ref&&o.ref===map.id)radius(o.destX,o.destY,o.destRadius,'#ffcf64')
+   }
    if(o.id===selected){ctx.strokeStyle='#fff';ctx.strokeRect(x+1,top+1,width-2,height-2)}
   }
  }
@@ -356,7 +408,7 @@ export function initMapEditor(catalog,pause,load,dispose){
   if(e.button!==0)return
   const [x,y]=point(e)
   if(tool!=='select'){
-   change(()=>{selected=addPoint(map,tool,x,y).id;tool='select'})
+   place(x,y)
    return
   }
   const o=map.items.findLast(v=>x>=v.x&&y>=v.y&&x<v.x+v.w&&y<v.y+v.h)
@@ -384,7 +436,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  const build=$('mapBuild'),result=$('mapBuildStatus')
  fetch('/terrain').then(r=>r.json()).then(data=>{
   build.disabled=!data.available
-  result.textContent=data.available?'Terreno con aparición, obstáculos y objetos de Pack01. Se usan sus colisiones nativas. Genera NIF, CST, XML y EMR en una carpeta nueva.':'El generador nativo requiere MapTool adaptado en el laboratorio local.'
+  result.textContent=data.available?'Genera NIF, CST, XML y EMR en una carpeta nueva. Los NPC y portales usan tablas parciales de prueba.':'El generador nativo requiere MapTool adaptado en el laboratorio local.'
  }).catch(()=>{result.textContent='No se pudo comprobar el generador local.'})
  build.onclick=async()=>{
   build.disabled=true
@@ -395,7 +447,7 @@ export function initMapEditor(catalog,pause,load,dispose){
    const data=await response.json()
    if(!response.ok)throw Error(data.error||'No se pudo generar el terreno.')
    if(snapshot===JSON.stringify(map))setMask(data)
-   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+(data.objects||data.walls?data.objects+' objetos · '+data.walls+' obstáculos · '+data.collisions+' contornos · '+data.blocked+' celdas EMR bloqueadas. ':'')+(data.omitted?data.omitted+' elementos solo en el JSON. ':'')+'Sin instalar en DMO. Carpeta '+data.folder
+   result.textContent='Mapa '+data.id+' · '+data.width+' × '+data.height+' · Reapertura verificada. '+(snapshot===JSON.stringify(map)?'':'El plano cambió durante la exportación. ')+(data.objects||data.walls?data.objects+' objetos · '+data.walls+' obstáculos · '+data.collisions+' contornos · '+data.blocked+' celdas EMR bloqueadas. ':'')+(data.npcs||data.portals?data.npcs+' NPC · '+data.portals+' portales. Tablas parciales de prueba. No reemplaces las del cliente. ':'')+(data.omitted?data.omitted+' elementos solo en el JSON. ':'')+'Sin instalar en DMO. Carpeta '+data.folder
   }catch(error){result.textContent=error.message}
   finally{build.disabled=false}
  }

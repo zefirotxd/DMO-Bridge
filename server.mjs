@@ -1,5 +1,6 @@
 import {sampleBase} from './terrain-color.mjs'
 import {importTerrain} from './terrain-import.mjs'
+import {importTables} from './terrain-tables.mjs'
 import {available,buildTerrain} from './terrain.mjs'
 import {kfmEditor} from './kfm.mjs'
 import http from 'node:http'
@@ -37,10 +38,19 @@ function mapReferences(){
  const maps=referenceRows('pack03-mapas').map(([id,name,,,width,height])=>({
   id:Number(id),name,width:Number(width),height:Number(height)
  })).filter(m=>[m.id,m.width,m.height].every(n=>Number.isSafeInteger(n)&&n>0))
- const npcs=[...new Set(referenceRows('npc-en-mapas').map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
+ const rows=referenceRows('pack03-npc')
+ const npcs=[...new Set((rows.length?rows:referenceRows('npc-en-mapas')).map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
  return {maps,npcs}
 }
 const terrains=db?referenceRows('pack01-terrenos').filter(([p])=>/^Map\\.+\.nif$/i.test(p)):[]
+const mapIDs=new Map()
+if(db)for(const [id,,name] of referenceRows('pack03-mapas')){
+ const key=name?.toLowerCase().replace(/^\.\\/,'')
+ if(!key||!Number.isSafeInteger(+id)||+id<=0)continue
+ if(!mapIDs.has(key))mapIDs.set(key,[])
+ mapIDs.get(key).push(+id)
+}
+const sourcesFor=name=>mapIDs.get(('data\\'+name).toLowerCase())||[]
 const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
 const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
 const server=http.createServer(async(req,res)=>{
@@ -54,7 +64,7 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1')
   const object=db?.items.get(url.searchParams.get('id'))
   if(url.pathname==='/terrain-import'){
-   if(req.method==='GET')return json(terrains.map(([name,width,height],id)=>({id,name,width,height})))
+   if(req.method==='GET')return json(terrains.map(([name,width,height],id)=>({id,name,width,height,sources:sourcesFor(name)})))
    if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
    const objects=url.searchParams.get('objects')==='1'
    const key=url.searchParams.get('id')
@@ -66,6 +76,17 @@ const server=http.createServer(async(req,res)=>{
     try{
      result.map.colors=sampleBase(db.terrainBytes('Data\\'+name.slice(0,-4)+'_BM.cst'),result)
     }catch{result.colorWarning='No se pudo leer la capa de color base.'}
+    if(url.searchParams.has('source')){
+     const source=Number(url.searchParams.get('source'))
+     if(!sourcesFor(name).includes(source))throw Error('El ID de origen no corresponde a este terreno.')
+     const npcs=referenceRows('pack03-npc'),portals=referenceRows('pack03-portales')
+     if(!npcs.length||!portals.length)throw Error('Faltan las tablas locales de Pack03. Elegí la copia sin tablas.')
+     importTables(result,source,npcs,portals)
+     const ref=mapReferences().maps.find(m=>m.id===source)
+     if(!ref||ref.width!==Number(width)||ref.height!==Number(height)){
+      result.links.warning='Las dimensiones de Pack03 difieren del NIF. Se conservan las del terreno sin reescalar posiciones. Revisá los destinos.'
+     }
+    }
     return json(result)
    }
    const size=Number(req.headers['content-length'])
@@ -88,9 +109,9 @@ const server=http.createServer(async(req,res)=>{
    const chunks=[]
    for await(const chunk of req)chunks.push(chunk)
    const {map,radius,terrainOnly}=JSON.parse(Buffer.concat(chunks).toString())
-   const maps=new Map(mapReferences().maps.map(m=>[m.id,m]))
+   const references=mapReferences(),maps=new Map(references.maps.map(m=>[m.id,m]))
    if(!maps.size)return json({error:'Se necesitan las referencias de mapas para comprobar el ID.'},422)
-   return json(await buildTerrain(map,radius,{maps},terrainOnly===true,db))
+   return json(await buildTerrain(map,radius,{maps,npcs:new Set(references.npcs)},terrainOnly===true,db))
   }
   if(url.pathname==='/kfm'&&manager){
    const from=url.searchParams.get('from')

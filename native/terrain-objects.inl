@@ -4,6 +4,8 @@
  if(fopen_s(&inputObjects,"objects.bin","rb"))ExitProcess(40);
  unsigned int count=0;
  if(fread(&count,4,1,inputObjects)!=1||count>8192)ExitProcess(41);
+ FILE* portalInput=NULL;
+ if(_access_s("portals.in",0)==0&&fopen_s(&portalInput,"portals.in","rb"))ExitProcess(55);
  auto trRoot=nsCsGBTerrain::g_pCurRoot;
  auto& resources=nsCsGBTerrain::g_ObjectResMgr;
  for(unsigned int i=0;i<count;i++){
@@ -15,7 +17,9 @@
   fprintf(log,"object %u\n",i);fflush(log);
   auto def=resources.GetUserDefine(&item);
   if(!def)ExitProcess(43);
-  if(def->s_dwPlag & sUSER_DEFINE::UD_PORTAL)ExitProcess(44);
+  CsMapPortal::sINFO link={};
+  if(portalInput&&fread(&link,sizeof(link),1,portalInput)!=1)ExitProcess(55);
+  if(bool(def->s_dwPlag & sUSER_DEFINE::UD_PORTAL)!=bool(link.s_dwPortalID))ExitProcess(44);
   NiNodePtr model=resources.GetNiObject(item.s_cObjectPath,def);
   if(!model)ExitProcess(45);
   CsGBObject::GlobalApplyUserDefine(model,&item,def);
@@ -25,9 +29,23 @@
   transform.m_fScale=values[12];
   item.s_Bound.Reset();
   if(!nsCSGBFUNC::CalMinMaxBound(model,transform,&item.s_Bound))ExitProcess(46);
-  if(!trRoot->ResistObject(&item))ExitProcess(47);
+  auto placed=trRoot->ResistObject(&item);
+  if(!placed)ExitProcess(47);
+  if(link.s_dwPortalID){
+   if(placed->GetType()!=CsGBObject::OT_PORTAL||link.s_dwSrcMapID!=id)ExitProcess(56);
+   auto portal=static_cast<CsGBObj_Portal*>(placed);
+   portal->SetPortalID(link.s_dwPortalID);
+   portal->SetPortalType(link.s_dwPortalType);
+   portal->SetTargetMapID(link.s_dwDestMapID);
+   portal->GetSrcTarget()->s_ptCenterPos=NiPoint2(float(link.s_nSrcTargetX),float(link.s_nSrcTargetY));
+   portal->GetSrcTarget()->s_fRadius=float(link.s_nSrcRadius);
+   portal->GetDestTarget()->s_ptCenterPos=NiPoint2(float(link.s_nDestTargetX),float(link.s_nDestTargetY));
+   portal->GetDestTarget()->s_fRadius=float(link.s_nDestRadius);
+   portal->SetViewTarget(NiPoint2(float(link.s_nViewTargetX),float(link.s_nViewTargetY)));
+  }
  }
  fclose(inputObjects);
+ if(portalInput)fclose(portalInput);
  FILE* walls=NULL;
  if(!fopen_s(&walls,"blocks.bin","rb")){
   unsigned int n=0;

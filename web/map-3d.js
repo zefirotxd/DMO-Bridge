@@ -1,4 +1,4 @@
-import {elevation,surface} from './map-model.js'
+import {elevation,surface,location} from './map-model.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
@@ -89,7 +89,23 @@ export function createMapView(canvas,palette,load,dispose,events){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3))
   grid.add(new T.LineSegments(geo,new T.LineBasicMaterial({color:0x54727d,transparent:true,opacity:.44})))
-  const path=check.route(map.items.find(o=>o.id===selected))
+  const item=map.items.find(o=>o.id===selected)
+  if(item?.kind==='portal'){
+   const {x,y}=location(map,item)
+   const drawRadius=(cx,cy,r,color)=>{
+    const vertices=[]
+    for(let k=0;k<=80;k++){
+     const a=k*Math.PI/40
+     const px=(cx+r*Math.cos(a))/map.step,py=(cy+r*Math.sin(a))/map.step
+     vertices.push(new T.Vector3(px,level(Math.min(w,Math.max(0,px)),Math.min(h,Math.max(0,py)))+.06,-py))
+    }
+    const line=new T.Line(new T.BufferGeometry().setFromPoints(vertices),new T.LineBasicMaterial({color,transparent:true,depthTest:false,depthWrite:false}))
+    line.renderOrder=4;grid.add(line)
+   }
+   drawRadius(x,y,item.srcRadius,palette.portal)
+   if(item.ref&&item.ref===map.id)drawRadius(item.destX,item.destY,item.destRadius,0xffcf64)
+  }
+  const path=check.route(item)
   if(path.length>1)grid.add(new T.Line(new T.BufferGeometry().setFromPoints(path.map(([x,y])=>new T.Vector3(x+.5,level(x+.5,y+.5)+.04,-y-.5))),new T.LineBasicMaterial({color:0x72ffca})))
  }
  let batch
@@ -111,7 +127,7 @@ export function createMapView(canvas,palette,load,dispose,events){
    const cx=o.x+o.w/2+(o.dx||0),cy=o.y+o.h/2+(o.dy||0)
    group.position.set(cx,level(cx,cy),-cy)
    const entry=cache.get(o.nif)
-   const src=entry&&((o.kind==='npc'&&entry.item.group==='Npc')||(o.kind==='prop'&&entry.item.group==='Objeto'))&&entry.doc
+   const src=entry&&((o.kind==='npc'&&entry.item.group==='Npc')||(['prop','portal'].includes(o.kind)&&entry.item.group==='Objeto'))&&entry.doc
    if(many&&o.kind==='prop'&&state.selected!==o.id&&(!src||models>=100)){
     const matrix=new T.Matrix4().makeScale(.22,.32,.22)
     matrix.setPosition(cx,level(cx,cy)+.16+o.z/state.map.step,-cy)
@@ -137,7 +153,7 @@ export function createMapView(canvas,palette,load,dispose,events){
      mesh.position.y=mesh.scale.y/2+(o.z||0)/state.map.step
      if(o.kind==='prop')markers++
     }else mesh.position.y=o.kind==='spawn'?.35:.52
-    if(o.kind==='npc')markers++
+    if(o.kind==='npc'||o.kind==='portal')markers++
     group.add(mesh)
    }
    if(state.selected===o.id){
@@ -170,7 +186,7 @@ export function createMapView(canvas,palette,load,dispose,events){
   const {map,objects}=state
   const dims=map.width+'x'+map.height
   if(dims!==shape){shape=dims;fit()}
-  const needed=new Set(map.items.filter(o=>['npc','prop'].includes(o.kind)&&o.nif).map(o=>o.nif))
+  const needed=new Set(map.items.filter(o=>['npc','prop','portal'].includes(o.kind)&&o.nif).map(o=>o.nif))
   const priority=map.items.find(o=>o.id===state.selected)?.nif
   if(priority&&needed.has(priority)&&!cache.has(priority)){
    if(cache.size>=12)needed.delete([...cache.keys()].at(-1))
@@ -203,7 +219,7 @@ export function createMapView(canvas,palette,load,dispose,events){
    return
   }
   if(state.tool!=='select'){
-   if(p)events.place(p.x,p.y)
+   if(p)events.place(p.x,p.y,p.u,p.v)
    return
   }
   const target=ray.intersectObjects(layer.children,true)[0]
@@ -235,7 +251,11 @@ export function createMapView(canvas,palette,load,dispose,events){
    pos.needsUpdate=true
   }
   ghost.visible=Boolean(p&&!drag&&!state.brush&&state.tool!=='select')
-  if(ghost.visible)ghost.position.set(p.x+.5,level(p.x+.5,p.y+.5)+.25,-p.y-.5)
+  if(ghost.visible){
+   const arrival=state.tool==='arrival',x=arrival?p.u:p.x+.5,y=arrival?p.v:p.y+.5
+   ghost.material.color.setHex(arrival?0xffcf64:0x63ffdc)
+   ghost.position.set(x,level(x,y)+.25,-y)
+  }
   if(drag&&p){
    const group=instances.get(drag.id)
    const x=Math.max(0,Math.min(state.map.width-drag.w,p.x+drag.dx))
