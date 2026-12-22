@@ -141,7 +141,9 @@ export function catalog(){
   else{modelIndex.legacy++;x.clips.sort((a,b)=>Number(a.id)-Number(b.id))}
  }
  const map=new Map()
- for(const row of table('pack01-instancias')){
+ let placements=[]
+ try{placements=table('pack01-instancias')}catch(e){if(e.code!=='ENOENT')throw e}
+ for(const row of placements){
   const [,id,filename,hit]=row
   if(hit!=='1'||!file(filename))continue
   const canon=filename.toLowerCase().replace(/^\.\\/,'')

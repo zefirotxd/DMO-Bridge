@@ -827,15 +827,25 @@ $('environment').onclick=async()=>{
   const checks=state.checks.map(c=>'<div class="check"><div class="line">'+esc(c.label)+
    (c.ok?'<span>Detectado</span>':'<span class="missing">Pendiente</span>')+'</div>'+
    (c.ok?'':'<p>'+esc(c.hint)+'</p>')+'</div>').join('')
-  body.innerHTML=state.mode==='demo'?
-   '<strong>Visor independiente</strong><p>'+ (state.invalid?'La ruta guardada no es válida. ':'')+'Podés trabajar con GLB sin conectar el laboratorio.</p>'+
-   '<ol><li>Abrí <b>Configurar laboratorio.cmd</b> en la carpeta de la aplicación.</li><li>Elegí la carpeta que contiene <b>client</b> e <b>Investigacion-DMO-v487</b>.</li><li>Con el SDK local y Visual Studio 2022, ejecutá <b>Compilar herramientas.cmd</b>.</li><li>Reiniciá la app en modo normal y volvé a DMO.</li></ol>':
-   '<strong>'+fmt(state.count)+' recursos en el catálogo</strong><p>Se comprueba la presencia de los componentes al iniciar. Reiniciá tras cambiar la configuración.</p>'+checks
+  const connected=state.mode==='catalog'
+  body.innerHTML='<strong>'+(connected?fmt(state.count)+' recursos en el catálogo':'Editor independiente')+'</strong>'+
+   '<p>Podés editar y guardar mapas sin conectar el juego. Para usar sus recursos, elegí tu propia carpeta de DMO o su subcarpeta Data.</p>'+
+   '<button type="button" id="pickDmoClient">'+(connected?'Cambiar mi cliente de DMO':'Elegir mi cliente de DMO')+'</button><p id="clientPickerMessage" aria-live="polite"></p>'+
+   (state.mode!=='demo'?'<details><summary>Estado de los recursos</summary>'+checks+'</details>':'')
+  $('pickDmoClient').onclick=async()=>{
+   const last=$('clientPickerMessage')
+   try{
+    const reply=await fetch('/connect-client',{method:'POST',headers:{'x-bridge':'pick-client'}})
+    const result=await reply.json()
+    last.textContent=reply.ok?'Si guardás otra carpeta, cerrá y volvé a abrir Bridge.':result.error||'No se pudo abrir el selector.'
+   }catch{last.textContent='No se pudo abrir el selector.'}
+  }
+
  }catch{body.textContent='No se pudo consultar el servicio local.'}
 }
 fetch('/environment').then(r=>r.json()).then(state=>{
  environment=state
- $('environment').querySelector('span').textContent=state.mode==='demo'?'Conectar laboratorio':'Estado del laboratorio'
+ $('environment').querySelector('span').textContent=state.mode==='catalog'?'Cliente de DMO':'Conectar mi cliente de DMO'
 }).catch(()=>{})
 fetch('/list').then(r=>r.json()).then(r=>{db=r.items;dbError=r.error;if(library)renderTree()})
 setInterval(()=>fetch('/ping').catch(()=>{$('state').textContent='Sin conexión local'}),20000)

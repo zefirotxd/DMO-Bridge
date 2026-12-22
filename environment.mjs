@@ -6,6 +6,8 @@ const app=path.dirname(fileURLToPath(import.meta.url))
 const demo=process.argv.includes('--demo')
 const config=path.join(app,'laboratorio.txt')
 const portable=fs.existsSync(path.join(app,'runtime','node.exe'))
+const clientConfig=path.join(app,'cliente.txt')
+const explicitClient=!demo&&Boolean(process.env.BRIDGE_CLIENT||fs.existsSync(clientConfig))
 let selected=process.env.BRIDGE_ROOT
 let invalid=false
 if(!demo&&!selected&&fs.existsSync(config)){
@@ -15,9 +17,8 @@ if(!demo&&!selected&&fs.existsSync(config)){
  }catch{invalid=true;selected=undefined}
 }
 export const root=path.resolve(selected||path.dirname(app))
-export const enabled=!demo&&!invalid&&(!portable||Boolean(selected))
+export const enabled=!demo&&(explicitClient||(!invalid&&(!portable||Boolean(selected))))
 export const tables=path.join(root,'Investigacion-DMO-v487')
-const clientConfig=path.join(app,'cliente.txt')
 const absolute=value=>path.isAbsolute(value)&&!value.includes('\0')&&!/[\r\n]/.test(value)
 const file=p=>Boolean(p&&fs.statSync(p,{throwIfNoEntry:false})?.isFile())
 export function findClientPacks(client){
@@ -56,7 +57,7 @@ export function diagnostics(db,scan){
  const missing=names.filter(n=>!file(path.join(tables,n+'.tsv')))
  add('Pack01',packs?.one,clientError||'Paquete original, en modo solo lectura.')
  add('Pack03',pack03,'Opcional para el visor; necesario para leer la apariencia original de los NPC.')
- add('Índices de terreno v487',!missing.length,'Faltan '+missing.join(', ')+'.tsv en Investigacion-DMO-v487.')
+ add('Catálogo avanzado de objetos',!missing.length,'Opcional. Requiere índices adicionales compatibles con este cliente.')
  add('Catálogo',db?.list.length,'Comprobá que el índice sea v16 y las tablas correspondan al paquete.')
  const models=db?.modelIndex
  add('Modelos y animaciones',models?.native,models?models.native+' directos de Pack01; '+models.legacy+' desde índices de compatibilidad.':'Falta Model.dat o no se pudo abrir el catálogo.')

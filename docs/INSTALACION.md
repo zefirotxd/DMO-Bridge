@@ -4,34 +4,29 @@
 
 ## Instalar con Setup.exe
 
-Desde la [versión 0.20.0](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.0), descargá **DMO-Bridge-0.20.0-Setup-win-x64.exe** y ejecutalo. Crea un acceso en Inicio y no necesita permisos de administrador. No carga archivos del juego ni altera instalaciones anteriores; tampoco sobrescribe una versión que ya esté instalada. El ejecutable no tiene firma digital. El archivo .sha256 de GitHub permite comprobar su integridad. El catálogo y las herramientas del laboratorio todavía requieren configuración aparte.
+Desde la [versión 0.20.1](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.1), descargá **DMO-Bridge-0.20.1-Setup-win-x64.exe** y ejecutalo. Crea un acceso en Inicio y no necesita permisos de administrador. No carga archivos del juego ni altera instalaciones anteriores; tampoco sobrescribe una versión que ya esté instalada. El ejecutable no tiene firma digital. El archivo .sha256 de GitHub permite comprobar su integridad. El catálogo y las herramientas del laboratorio todavía requieren configuración aparte.
 
 ## Visor portátil
 
-Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.0). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.20.0-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
+Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.1). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.20.1-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
 
 El editor de **Mapas** permite diseñar y guardar planos sin instalar el cliente. La compilación de herramientas del catálogo y Blender no instala el generador de terrenos de MapTool. Los adaptadores de exportación nativa, el SDK y los datos del juego quedan fuera del ZIP. Consultá la [guía de mapas](MAPAS.md).
 
 ## Instalación opcional por usuario
 
-Ejecutá **Instalar.cmd** desde el ZIP extraído. Comprueba los archivos contra el manifiesto, copia la distribución en `%LOCALAPPDATA%\Programs\DMO Bridge\0.20.0` y crea un acceso en Inicio. Si la versión ya existe, conserva la carpeta y se detiene. No requiere permisos de administrador. La carpeta original sigue funcionando como aplicación portátil.
+Ejecutá **Instalar.cmd** desde el ZIP extraído. Comprueba los archivos contra el manifiesto, copia la distribución en `%LOCALAPPDATA%\Programs\DMO Bridge\0.20.1` y crea un acceso en Inicio. Si la versión ya existe, conserva la carpeta y se detiene. No requiere permisos de administrador. La carpeta original sigue funcionando como aplicación portátil.
 
 Cada versión mantiene sus proyectos, índices generados y configuración por separado. Respaldá `proyectos` antes de retirar una instalación. Para desinstalar, cerrá la app y quitá únicamente el acceso directo y la carpeta de esa versión tras resguardar tus archivos.
 
 ## Activar el laboratorio desde el ZIP
 
-Trabajá en la carpeta que realmente vas a usar, instalada o portátil. El ZIP no contiene el SDK, las tablas, Pack01 ni los ejecutables vinculados a Gamebryo.
+No se necesita un laboratorio para abrir el editor. En la pestaña **DMO**, elegí **Conectar mi cliente de DMO**, o ejecutá **Conectar mi cliente de DMO.cmd**. Seleccioná tu carpeta del cliente o su subcarpeta Data. Bridge guarda la ruta en cliente.txt y lee Pack01 y, si existe, Pack03 sin copiarlos ni descomprimirlos. Cerrá y volvé a abrir Bridge después de elegir la carpeta.
 
-1. Cerrá DMO Bridge. Ejecutá **Configurar laboratorio.cmd** y elegí la carpeta que contiene `client` e `Investigacion-DMO-v487`. La ruta se guarda en `laboratorio.txt` dentro de la aplicación. También podés escribir ahí la ruta absoluta en UTF-8 sin comillas. La variable `BRIDGE_ROOT` tiene prioridad.
-2. Con los datos indicados en [Laboratorio v487](#laboratorio-v487) podés explorar el catálogo. Para las vistas 3D y la edición, instalá las herramientas C++ de Visual Studio 2022 Community y colocá tu SDK autorizado en la misma estructura. Ejecutá **Compilar herramientas.cmd**. La compilación es local y usa las fuentes incluidas.
-3. Instalá Blender 3.6 para editar. **Indexar objetos.cmd** es opcional y puede demorar. Volvé a ejecutarlo si cambiás de cliente.
-4. Reiniciá la aplicación y abrí **DMO → Estado del laboratorio**. El panel indica presencia de archivos, no garantiza compatibilidad de cada recurso. Si los datos faltan, el visor GLB sigue disponible.
+Con un cliente compatible, podés consultar modelos y abrir terrenos desde Pack03 sin nuestros informes privados. Para algunas vistas 3D, el catálogo avanzado de objetos y los flujos de Blender se necesitan herramientas o índices adicionales. No bloquean el editor.
 
-### Usar otro cliente sin copiar los paquetes
+### Configuración avanzada
 
-Con el laboratorio v487 ya configurado, creá `cliente.txt` junto a `laboratorio.txt` con la ruta absoluta (UTF-8, sin comillas) a la carpeta del cliente o a su subcarpeta `Data`. También podés usar `BRIDGE_CLIENT`, que tiene prioridad. El editor lee los pares HF/PF de Pack01 y, cuando está presente, Pack03, directamente de esa carpeta. No necesita Pack02 ni extrae el contenido al disco. Si la ruta está mal, no cambia silenciosamente al cliente anterior. Bridge lee MapList, MapNpc y MapPortal de Pack03; no hacen falta sus exportaciones TSV para los mapas. Bridge lee también Model.dat y los KFM compatibles de Pack01. Las tablas de nombres de personajes son opcionales; los índices de terrenos e instancias y las herramientas nativas siguen siendo necesarios. Los KFM de formato no admitido pueden usar índices locales de compatibilidad. Usá índices que correspondan al mismo cliente.
-
-Para volver al visor independiente en la distribución, quitá la variable `BRIDGE_ROOT` y renombrá `laboratorio.txt`. Con el código fuente, `npm run demo` omite la conexión explícitamente.
+Un laboratorio ya configurado sigue funcionando. Los usuarios que necesiten el SDK y estas funciones pueden indicar la raíz mediante BRIDGE_ROOT o laboratorio.txt y seguir la referencia de laboratorio de más abajo. El selector de cliente no toca esa configuración.
 
 Para crear el paquete desde el código fuente en Windows x64, instalá Python 3.11 o posterior, Node.js 26 y .NET Framework 4. Ejecutá `npm ci` y `npm run package:win`. La compilación necesita conexión para obtener las dependencias y la licencia de Node.js. El ZIP y su suma quedan en `dist`.
 

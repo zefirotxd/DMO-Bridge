@@ -19,7 +19,7 @@ for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_mod
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
 if(!enabled)why='Modo de demostración. Importá un GLB o usá Baliza.'
-else try{db=catalog()}catch(e){why='No se pudo abrir el catálogo local. Revisá Pack01 y los informes v487.';console.error(e.message)}
+else try{db=catalog()}catch(e){why='No se pudo abrir el catálogo local. Revisá que sea un cliente de DMO compatible.';console.error(e.message)}
 let scanned=false
 if(db&&fs.existsSync('objetos.json'))try{
  const checked=new Map(JSON.parse(fs.readFileSync('objetos.json','utf8')).filter(x=>!x.reason).map(x=>[x.nif,x.meshes]))
@@ -51,7 +51,11 @@ function mapReferences(){
  const npcs=[...new Set((rows.length?rows:referenceRows('npc-en-mapas')).map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
  return {maps,npcs,staticAssets:db?.list.filter(x=>x.staticModel)||[],npcAssets:db?[...(placedNpcDefinitions()?.values()||[])].map(n=>({...n,nif:db.items.get(String(n.model))?.nif||''})):[]}
 }
-const terrains=db?referenceRows('pack01-terrenos').filter(([p])=>/^Map\\.+\.nif$/i.test(p)):[]
+const indexedTerrains=db?referenceRows('pack01-terrenos').filter(([p])=>/^Map\\.+\.nif$/i.test(p)):[]
+const terrains=indexedTerrains.length?indexedTerrains:[...new Map((nativeMapRows?.maps||[])
+ .filter(([, , name])=>/^Data\\Map\\.+\.nif$/i.test(name)&&db.hasTerrainTexture(name))
+ .map(([, , name,,width,height])=>[name.toLowerCase(),[name.slice(5),width,height]])).values()]
+
 const mapIDs=new Map(),mapNames=new Map()
 if(db)for(const [id,label,name,,,,description] of mapRows('maps')){
  const key=name?.toLowerCase().replace(/^\.\\/,'')
@@ -153,6 +157,16 @@ const server=http.createServer(async(req,res)=>{
  if(req.headers.host!==server.address().address+':'+server.address().port||req.headers['sec-fetch-site']==='cross-site')return json({},403)
  try{
   const url=new URL(req.url,'http://127.0.0.1')
+  if(url.pathname==='/connect-client'){
+   if(req.method!=='POST')return json({},405)
+   if(req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='pick-client')return json({},403)
+   const launcher=path.resolve('DMO-Bridge.exe')
+   if(!process.argv.includes('--app')||process.platform!=='win32'||!fs.existsSync(launcher))return json({error:'Abrí DMO Bridge.exe o Conectar mi cliente de DMO.cmd para elegir la carpeta.'},409)
+   const child=spawn(launcher,['--configure'],{stdio:'ignore',detached:true})
+   await new Promise((ok,fail)=>{child.once('spawn',ok);child.once('error',fail)})
+   child.unref()
+   return json({ok:true})
+  }
   const object=db?.items.get(url.searchParams.get('id'))
   if(url.pathname==='/terrain-materials'&&req.method==='GET'){
    return json({items:[...terrainPaintFiles().values()]})
@@ -182,7 +196,7 @@ const server=http.createServer(async(req,res)=>{
     if(!/^\d+$/.test(key)||!terrains[key])return json({error:'Mapa desconocido.'},404)
     const [name,width,height]=terrains[key]
     const result=importTerrain(db.terrainBytes('Data\\'+name),path.win32.basename(name,'.nif'),objects)
-    if(result.map.width*result.map.step!==Number(width)||result.map.height*result.map.step!==Number(height))throw Error('Las dimensiones no coinciden con el catálogo.')
+    if(indexedTerrains.length&&(result.map.width*result.map.step!==Number(width)||result.map.height*result.map.step!==Number(height)))throw Error('Las dimensiones no coinciden con el catálogo.')
     try{
      const base=db.terrainBytes('Data\\'+name.slice(0,-4)+'_BM.cst')
      result.map.colors=sampleBase(base,result)

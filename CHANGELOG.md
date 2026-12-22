@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.20.1 · Inicio sin carpetas internas
+
+- El editor abre sin cliente. Conectar mi cliente de DMO es opcional y solo pide la carpeta del juego o Data.
+- Un cliente compatible habilita la lectura de modelos y terrenos desde los paquetes originales sin requerir los informes del laboratorio.
+- Se mantienen las configuraciones avanzadas existentes y el Setup de Windows incluye la versión corregida.
+
 ## 0.20.0 · Recorrer y editar mapas
 
 - Modo Recorrer con cámara orbital, controles WASD y Agumon como compañero cuando se dispone de los recursos locales.

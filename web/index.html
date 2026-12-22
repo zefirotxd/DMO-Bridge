@@ -15,7 +15,7 @@
 <aside class="left">
  <nav><button id="sceneTab" class="on"><i data-lucide="layers-3"></i>Escena</button><button id="dmoTab"><i data-lucide="database"></i>DMO</button></nav>
  <div class="search"><i data-lucide="search"></i><input id="query" placeholder="Buscar objeto…" autocomplete="off"><kbd>/</kbd></div>
- <div id="groups" hidden><button id="environment" aria-haspopup="dialog"><i data-lucide="settings-2"></i><span>Estado del laboratorio</span></button><select id="group"><option value="">Todos los recursos</option><option>Digimon</option><option>Tamer</option><option>Npc</option><option>Objeto</option><option value="candidates">Candidatos a edición</option><option value="multi">Varias mallas editables</option></select></div>
+ <div id="groups" hidden><button id="environment" aria-haspopup="dialog"><i data-lucide="settings-2"></i><span>Conectar mi cliente de DMO</span></button><select id="group"><option value="">Todos los recursos</option><option>Digimon</option><option>Tamer</option><option>Npc</option><option>Objeto</option><option value="candidates">Candidatos a edición</option><option value="multi">Varias mallas editables</option></select></div>
  <div id="tree" class="scroll"></div>
  <div id="treefoot"></div>
 </aside>
@@ -221,7 +221,7 @@
  </div>
 </dialog>
 <dialog id="labDialog" aria-labelledby="labTitle">
- <form method="dialog"><strong id="labTitle">Laboratorio v487</strong><button aria-label="Cerrar" autofocus><i data-lucide="x"></i></button></form>
+ <form method="dialog"><strong id="labTitle">Cliente de DMO</strong><button aria-label="Cerrar" autofocus><i data-lucide="x"></i></button></form>
  <div id="labDetails"></div>
 </dialog>
 <script type="module" src="/app.js"></script>

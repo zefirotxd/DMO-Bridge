@@ -16,6 +16,12 @@ try{
  const errors=[]
  page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
  await page.goto(line.toString().trim())
+ if(!process.argv.includes('--lab')){
+  await page.click('#dmoTab');await page.click('#environment');
+  assert.match(await page.locator('#labDialog').innerText(),/Elegir mi cliente de DMO/);
+  assert.doesNotMatch(await page.locator('#labDialog').innerText(),/Investigacion-DMO|Laboratorio v487/i);
+  await page.keyboard.press('Escape');
+ }
  await page.click('#mapsEditor')
  const field=async(label,v)=>{
   const input=page.getByLabel(label,{exact:true})

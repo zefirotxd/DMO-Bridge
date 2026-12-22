@@ -9,15 +9,19 @@ class Launcher {
         try {
             if (args.Length == 1 && args[0] == "--configure") {
                 using (var dialog = new FolderBrowserDialog()) {
-                    dialog.Description = "Elegí la carpeta que contiene client e Investigacion-DMO-v487.";
+                    dialog.Description = "Elegi tu cliente de DMO o su carpeta Data. Es opcional para usar el editor.";
                     dialog.ShowNewFolderButton = false;
                     if (dialog.ShowDialog() != DialogResult.OK) return;
-                    var lab = dialog.SelectedPath;
-                    if (!Directory.Exists(Path.Combine(lab, "client", "Data")) ||
-                        !Directory.Exists(Path.Combine(lab, "Investigacion-DMO-v487")))
-                        throw new Exception("No encontré client\\Data e Investigacion-DMO-v487 en esa carpeta.");
-                    File.WriteAllText(Path.Combine(root, "laboratorio.txt"), lab);
-                    MessageBox.Show("Carpeta guardada. Cerrá y volvé a abrir DMO Bridge. Revisá el estado en la pestaña DMO.", "DMO Bridge");
+                    var selected = dialog.SelectedPath;
+                    if (selected.StartsWith(@"\\"))
+                        throw new Exception("Elegi una carpeta local de tu PC.");
+                    var data = Path.Combine(selected, "Data");
+                    if (!(File.Exists(Path.Combine(data,"Pack01.hf")) && File.Exists(Path.Combine(data,"Pack01.pf"))))
+                        data = selected;
+                    if (!(File.Exists(Path.Combine(data,"Pack01.hf")) && File.Exists(Path.Combine(data,"Pack01.pf"))))
+                        throw new Exception("No encontre Pack01.hf y Pack01.pf. Elegi tu cliente de DMO o la carpeta Data.");
+                    File.WriteAllText(Path.Combine(root, "cliente.txt"), data);
+                    MessageBox.Show("Cliente guardado. Cerra y volve a abrir DMO Bridge para leerlo.", "DMO Bridge");
                     return;
                 }
             }

@@ -25,6 +25,8 @@ try {
   await get('/laboratorio.txt', 404)
   await get('/environment.mjs', 404)
   await get('/environment', 405, {method:'POST'})
+  await get('/connect-client', 403, {method:'POST',headers:{Origin:'https://example.org','x-bridge':'pick-client'}})
+  await get('/connect-client', 409, {method:'POST',headers:{Origin:base,'x-bridge':'pick-client'}})
   const catalog = await (await get('/list')).json()
   assert.deepEqual(catalog.items, [])
   assert.match(catalog.error, /demostración/)

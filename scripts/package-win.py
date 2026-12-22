@@ -23,7 +23,7 @@ tests/viewer.mjs tests/textures.mjs tests/scan.mjs environment.mjs scripts/local
 native/build.cmd native/reader.cpp native/terrain-stream.cpp native/kf.cpp native/kfm.cpp native/material.h
 native/rig.h native/truck.cpp blender/actor.py blender/export_actor.py
 blender/export_kf.py blender/skin_data.py blender/truck.py Instalar.cmd
-""".split() + ['Configurar laboratorio.cmd', 'Compilar herramientas.cmd', 'Indexar objetos.cmd']
+""".split() + ['Conectar mi cliente de DMO.cmd', 'Compilar herramientas.cmd', 'Indexar objetos.cmd']
 VENDOR = """
 lucide/LICENSE lucide/dist/umd/lucide.min.js three/LICENSE three/package.json
 three/build/three.module.js three/build/three.core.js
@@ -76,7 +76,7 @@ def build():
             'Extraé toda la carpeta y abrí DMO-Bridge.exe. Usá Chrome o Edge con WebGL.\n'
             'Espacio reproduce Baliza. Flechas cambian de cuadro. I y O marcan el tramo. P guarda PNG.\n'
             'Para instalar en tu cuenta de Windows ejecutá Instalar.cmd.\n'
-            'Para activar el laboratorio usá Configurar laboratorio.cmd y Compilar herramientas.cmd.\n'
+            'Conectar mi cliente de DMO.cmd es opcional; elegí la carpeta Data de tu cliente.\n'
             'En Mapas podés esculpir, pintar y guardar el proyecto JSON. Consultá docs/MAPAS.md.\n'
             'Los adaptadores privados de exportación de terrenos no están incluidos.\n'
             'Consultá docs/INSTALACION.md. El SDK y los datos de v487 se obtienen por separado.\n', encoding='utf-8-sig')
