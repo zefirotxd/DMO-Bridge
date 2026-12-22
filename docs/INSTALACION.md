@@ -4,11 +4,11 @@
 
 ## Instalar con Setup.exe
 
-Desde la [versión 0.20.2](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.2), descargá **DMO-Bridge-0.20.2-Setup-win-x64.exe** y ejecutalo. Crea un acceso en Inicio y no necesita permisos de administrador. No carga archivos del juego ni altera instalaciones anteriores; tampoco sobrescribe una versión que ya esté instalada. El ejecutable no tiene firma digital. El archivo .sha256 de GitHub permite comprobar su integridad. El catálogo y las herramientas del laboratorio todavía requieren configuración aparte.
+Desde la [versión 0.20.2](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2), descargá **DMO-Bridge-0.20.2-Setup-win-x64.exe** y ejecutalo. Crea un acceso en Inicio y no necesita permisos de administrador. No carga archivos del juego ni altera instalaciones anteriores; tampoco sobrescribe una versión que ya esté instalada. El ejecutable no tiene firma digital. El archivo .sha256 de GitHub permite comprobar su integridad. El catálogo y las herramientas del laboratorio todavía requieren configuración aparte.
 
 ## Visor portátil
 
-Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.2). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.20.2-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
+Descargá el ZIP win-x64 y su archivo .sha256 de la [release](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2). Compará el resultado de `Get-FileHash .\DMO-Bridge-0.20.2-win-x64.zip` con la suma publicada. Extraé el ZIP completo en una carpeta nueva y abrí DMO-Bridge.exe. El lanzador propio carece de firma digital. Sin configuración se inicia el visor independiente. La distribución incluye los scripts de Blender y el código de las herramientas nativas.
 
 El editor de **Mapas** permite diseñar y guardar planos sin instalar el cliente. La compilación de herramientas del catálogo y Blender no instala el generador de terrenos de MapTool. Los adaptadores de exportación nativa, el SDK y los datos del juego quedan fuera del ZIP. Consultá la [guía de mapas](MAPAS.md).
 

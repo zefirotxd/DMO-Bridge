@@ -1,6 +1,6 @@
-# DMO Bridge
+# DMO Bridge: editor de mapas para Digimon Masters Online
 
-[![Verificación en Windows](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/DMO-Bridge/actions/workflows/ci.yml)
+[![Verificación en Windows](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
 **0.20.2 · Windows · Experimental**
 
 Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de la escena. Con el laboratorio v487 configurado también podés llevar objetos y personajes a Blender y guardar copias NIF, KF o KFM compatibles.
@@ -9,7 +9,7 @@ Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de 
 
 ## Descarga para Windows x64
 
-En [Descargas de la versión 0.20.2](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.2), elegí **DMO-Bridge-0.20.2-Setup-win-x64.exe** e instalá con doble clic. No requiere administrador e incluye Node.js. También podés usar el ZIP portátil. Necesitás Chrome o Edge con WebGL; el visor funciona sin el cliente de DMO.
+En [Descargas de la versión 0.20.2](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2), elegí **DMO-Bridge-0.20.2-Setup-win-x64.exe** e instalá con doble clic. No requiere administrador e incluye Node.js. También podés usar el ZIP portátil. Necesitás Chrome o Edge con WebGL; el visor funciona sin el cliente de DMO.
 
 **Compatibilidad:** el lector de paquetes soporta índices HF/PF v16 compatibles. **Bridge oficial no soporta índices v32 y no tiene previsto añadir ese soporte.** Consultá [qué funciona y qué no](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos) antes de conectar un cliente. Los equipos con otros formatos pueden consultar la [nota sobre forks independientes](docs/INSTALACION.md#variantes-de-la-comunidad).
 
@@ -44,7 +44,7 @@ Usá las flechas para afinar la pose, **I** y **O** para marcar el tramo y **P**
 Usá Windows, Git, Node.js 26 con npm y Chrome o Edge con WebGL.
 
 ```powershell
-git clone https://github.com/zefirotxd/DMO-Bridge.git
+git clone https://github.com/zefirotxd/digimon-masters-map-editor.git
 cd DMO-Bridge
 npm ci
 npm test

@@ -25,7 +25,7 @@
   "description": "Visor local GLB y herramientas de edición para Blender y Gamebryo 2.3",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zefirotxd/DMO-Bridge.git"
+    "url": "git+https://github.com/zefirotxd/digimon-masters-map-editor.git"
   },
   "license": "UNLICENSED"
 }
