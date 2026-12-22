@@ -32,7 +32,11 @@ Cada versión mantiene sus proyectos, índices generados y configuración por se
 
 El número v16 o v32 identifica el formato del índice del paquete, no la arquitectura de Windows. Si el catálogo falla, comprobá el formato del cliente antes de buscar un archivo aparte. No mezcles archivos de servidores distintos.
 
-La tabla describe Bridge oficial. Las variantes mantenidas por terceros no están verificadas por este proyecto.
+### Variantes de la comunidad
+
+Si tu equipo mantiene un cliente con un formato distinto, como una variante v32, recomendamos mantener su compatibilidad en un **fork separado**, siempre que cuenten con permiso para reutilizar el código y los datos necesarios. Para esas variantes, utilicen interfaces, herramientas o exportaciones autorizadas del cliente. No es un cambio de arquitectura de Windows ni alcanza con indicar otro Model.dat.
+
+Cada fork debería documentar los clientes y las funciones que verificó con sus propios ejemplos, y dejar claro qué no probó. La tabla de arriba describe **DMO Bridge oficial**; un fork es independiente y no agrega soporte al proyecto oficial.
 
 ## Activar el laboratorio desde el ZIP
 

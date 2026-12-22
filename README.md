@@ -11,7 +11,7 @@ Inspeccioná modelos GLB, reproducí sus animaciones y revisá la jerarquía de 
 
 En [Descargas de la versión 0.20.2](https://github.com/zefirotxd/DMO-Bridge/releases/tag/v0.20.2), elegí **DMO-Bridge-0.20.2-Setup-win-x64.exe** e instalá con doble clic. No requiere administrador e incluye Node.js. También podés usar el ZIP portátil. Necesitás Chrome o Edge con WebGL; el visor funciona sin el cliente de DMO.
 
-**Compatibilidad:** el lector de paquetes soporta índices HF/PF v16 compatibles. **Eclipse (v32) no está soportado.** Consultá [qué funciona y qué no](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos) antes de conectar un cliente.
+**Compatibilidad:** el lector de paquetes soporta índices HF/PF v16 compatibles. **Eclipse (v32) no está soportado.** Consultá [qué funciona y qué no](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos) antes de conectar un cliente. Los equipos con otros formatos pueden consultar la [nota sobre forks independientes](docs/INSTALACION.md#variantes-de-la-comunidad).
 
 Para activar el catálogo y las herramientas de Blender, seguí la [configuración del laboratorio](docs/INSTALACION.md#activar-el-laboratorio-desde-el-zip). La pestaña **DMO** muestra el estado de cada componente.
 
