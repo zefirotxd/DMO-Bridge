@@ -25,7 +25,7 @@ Cada versión mantiene sus proyectos, índices generados y configuración por se
 | Visor GLB y planos de Bridge | Funcionan sin cliente de DMO ni carpeta de laboratorio. |
 | Cliente v487 con Pack01 HF/PF v16 del formato comprobado | Lectura local del catálogo. Se detecta Model.dat dentro de Pack01 o en el Data del mismo cliente. |
 | Pack03 HF/PF v16 compatible | Tablas de mapas, NPC y portales. Es opcional para el visor; los datos del juego no vienen en el instalador. |
-| Eclipse con índices HF v32 | **No soportado.** Elegir Model.dat aparte, cambiarle el nombre al paquete o usar Windows de 64 bits no agrega compatibilidad. |
+| Clientes con índices HF v32 | **No soportado.** Elegir Model.dat aparte, cambiarle el nombre al paquete o usar Windows de 64 bits no agrega compatibilidad. |
 | Otras variantes de cliente o paquetes protegidos | No se garantiza compatibilidad ni se saltan protecciones. El visor independiente sigue disponible. |
 | Vistas nativas NIF/KF/KFM, algunos objetos y flujos de Blender | Requieren herramientas locales y, en algunos casos, índices adicionales compatibles. |
 | Instalar o recorrer en DMO un mapa exportado por Bridge | No está validado en la versión pública. Guardar un plano de Bridge no modifica el juego. |
