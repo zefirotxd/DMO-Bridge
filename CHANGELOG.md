@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.20.3
+
+- Interfaz en ocho idiomas con preferencia persistente y árabe de derecha a izquierda. Algunos diagnósticos técnicos siguen en español.
+- Traducción de avisos de importación y lectura de mapas; los nombres internos de los recursos no cambian.
+- Editor experimental de apariciones en una copia TSV o JSON, sin conectarse a servidores. Consultá [la guía de apariciones](docs/MOBS.md).
+- Instalador y ZIP para Windows; documentación disponible en los ocho idiomas.
+
 ## 0.20.2 · Tabla de modelos automática
 
 - Bridge detecta Model.dat en Pack01 o en la carpeta Data del cliente, sin pedir el archivo aparte. Si falta o es incompatible, el editor y los mapas siguen disponibles.

@@ -3,7 +3,7 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
 [![Windows での検証](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
-**0.20.2 · Windows · 実験版**
+**0.20.3 · Windows · 実験版**
 
 GLB モデルの確認、アニメーションの再生、シーン階層の確認ができます。v487 ラボを設定すると、オブジェクトやキャラクターを Blender に移し、互換性のある NIF・KF・KFM のコピーを保存できます。
 
@@ -11,7 +11,7 @@ GLB モデルの確認、アニメーションの再生、シーン階層の確�
 
 ## Windows x64 版のダウンロード
 
-[バージョン 0.20.2 のダウンロード](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2) · **DMO-Bridge-0.20.2-Setup-win-x64.exe** を選び、ダブルクリックしてインストールします。Node.js が含まれ、管理者権限は不要です。ポータブル ZIP も利用できます。WebGL 対応の Chrome または Edge が必要です。ビューアーは DMO クライアントなしで動きます。
+[バージョン 0.20.3 のダウンロード](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.3) · **DMO-Bridge-0.20.3-Setup-win-x64.exe** を選び、ダブルクリックしてインストールします。Node.js が含まれ、管理者権限は不要です。ポータブル ZIP も利用できます。WebGL 対応の Chrome または Edge が必要です。ビューアーは DMO クライアントなしで動きます。
 
 **互換性:** 対応する v16 の HF/PF インデックスを読み込めます。**公式 Bridge は v32 をサポートせず、追加予定もありません。** [クライアント接続前に互換性を確認](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos).
 

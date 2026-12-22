@@ -3,7 +3,7 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
 [![Windows 검증](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
-**0.20.2 · Windows · 시험 버전**
+**0.20.3 · Windows · 시험 버전**
 
 GLB 모델을 검사하고 애니메이션을 재생하며 장면 계층을 확인할 수 있습니다. v487 랩을 설정하면 오브젝트와 캐릭터를 Blender로 가져가 호환되는 NIF, KF 또는 KFM 사본을 저장할 수 있습니다.
 
@@ -11,7 +11,7 @@ GLB 모델을 검사하고 애니메이션을 재생하며 장면 계층을 확�
 
 ## Windows x64 다운로드
 
-[0.20.2 다운로드](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2) · **DMO-Bridge-0.20.2-Setup-win-x64.exe**를 선택하고 두 번 클릭해 설치하세요. Node.js가 포함되어 있으며 관리자 권한이 필요하지 않습니다. 휴대용 ZIP도 있습니다. WebGL을 지원하는 Chrome 또는 Edge가 필요하며, 뷰어는 DMO 클라이언트 없이 작동합니다.
+[0.20.3 다운로드](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.3) · **DMO-Bridge-0.20.3-Setup-win-x64.exe**를 선택하고 두 번 클릭해 설치하세요. Node.js가 포함되어 있으며 관리자 권한이 필요하지 않습니다. 휴대용 ZIP도 있습니다. WebGL을 지원하는 Chrome 또는 Edge가 필요하며, 뷰어는 DMO 클라이언트 없이 작동합니다.
 
 **호환성:** 호환되는 v16 HF/PF 인덱스를 읽을 수 있습니다. **공식 Bridge는 v32를 지원하지 않으며 추가할 계획도 없습니다.** [클라이언트를 연결하기 전에 호환성 확인](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos).
 

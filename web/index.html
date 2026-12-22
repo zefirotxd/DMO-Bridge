@@ -7,10 +7,17 @@
 <header>
  <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#60ecd0" stroke-width="2.8" stroke-linejoin="round"><path d="M4 10 17 3l14 8-13 8-7-4 13-8M4 10v15l14 8V19M31 11v14l-7 4v-9M11 15v7l7 4"/></svg>DMO <b>Bridge</b></div>
  <div class="crumb"><i data-lucide="folder-open"></i><span id="source">Ejemplos</span><i data-lucide="chevron-right"></i><strong id="filename">Baliza.glb</strong></div>
- <div class="actions"><button id="mapsEditor" aria-label="Mapas" title="Crear un plano de mapa"><i data-lucide="map"></i>Mapas</button><button id="projects" title="Verificar y comparar proyectos" aria-label="Proyectos" aria-haspopup="dialog"><i data-lucide="folders"></i>Proyectos</button><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
+ <div class="actions"><button type="button" id="languageSettings" title="Idioma (Alt+L)">Idioma</button><button id="mapsEditor" aria-label="Mapas" title="Crear un plano de mapa"><i data-lucide="map"></i>Mapas</button><button id="projects" title="Verificar y comparar proyectos" aria-label="Proyectos" aria-haspopup="dialog"><i data-lucide="folders"></i>Proyectos</button><button id="example" title="Volver al ejemplo de Blender"><i data-lucide="box"></i>Ejemplo</button><button id="report" title="Guardar diagnóstico y jerarquía en JSON"><i data-lucide="file-down"></i>Informe</button><button id="open" class="primary"><i data-lucide="folder-input"></i>Importar GLB</button></div>
  <input id="reviewFile" type="file" accept=".json,application/json" hidden>
  <input id="file" type="file" accept=".glb" hidden>
 </header>
+<aside id="firstLanguage" hidden data-no-translate><span>¿En qué idioma querés usar Bridge? / Choose your language.</span> <button id="languagePromptButton">Idioma / Language</button></aside>
+<dialog id="languageDialog" aria-labelledby="languageTitle" data-no-translate>
+<form method="dialog"><strong id="languageTitle">Elegí el idioma de la interfaz</strong><button aria-label="Cerrar / Close">×</button></form>
+<p id="languageNote">Se guardará para la próxima vez.</p>
+<label>Idioma / Language <select id="languageChoice"></select></label>
+<p id="languageError" role="status"></p><button type="button" class="primary" id="languageSave">Guardar idioma</button>
+</dialog>
 <main>
 <aside class="left">
  <nav><button id="sceneTab" class="on"><i data-lucide="layers-3"></i>Escena</button><button id="dmoTab"><i data-lucide="database"></i>DMO</button></nav>
@@ -47,10 +54,20 @@
 </section>
 <aside class="right"><nav><button id="propsTab" class="on">Inspector</button><button id="checkTab">Diagnóstico <span id="issuecount"></span></button></nav><div id="properties" class="scroll"></div></aside>
 </main>
-<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.19.0</span></footer>
+<footer><span class="ready"><em></em><span id="state">Iniciando</span></span><span id="hint">Arrastrá para orbitar · Rueda para acercar · Clic derecho para desplazar</span><span class="stretch"></span><i data-lucide="shield-check"></i>Pack01 de solo lectura <span class="version">v0.20.3</span></footer>
+<dialog id="mobSpawnsDialog" aria-labelledby="mobSpawnsTitle">
+<form method="dialog"><strong id="mobSpawnsTitle">Apariciones de mobs</strong><button aria-label="Cerrar apariciones">Cerrar</button></form>
+<p>Editá una copia de tu tabla. Bridge no está conectado a la base del servidor.</p>
+<div class="actions"><button type="button" id="mobLanguage">Idioma</button><button id="mobRead">Abrir tabla</button><input type="file" id="mobFile" accept=".tsv,.json" hidden><button id="mobWrite">Descargar tabla TSV</button></div>
+<label>Apariciones del mapa <select id="mobRows" size="5"></select></label><p id="mobSummary"></p>
+<div class="actions"><button id="mobNew">Nueva aparición</button><button id="mobUsePoint">Usar punto seleccionado</button></div>
+<div id="mobFields" class="actions"></div>
+<div class="actions"><button id="mobApply" class="primary">Agregar aparición</button><button id="mobRemove">Quitar fila</button></div>
+<p id="mobFeedback" role="status"></p>
+</dialog>
 <dialog id="mapDialog" aria-labelledby="mapTitle">
  <div class="mapBar"><strong id="mapTitle">Editor de mapas</strong><small>Borrador local</small><span class="stretch"></span>
-  <button id="mapNew">Nuevo</button><button id="mapLoad">Abrir</button>
+  <button id="mapNew">Nuevo</button><button type="button" id="mapLanguage" title="Idioma (Alt+L)">Idioma</button><button type="button" id="mobSpawns">Apariciones de mobs</button><button id="mapLoad">Abrir</button>
   <button id="mapUndo" title="Deshacer (Ctrl+Z)" aria-keyshortcuts="Control+Z" aria-label="Deshacer"><i data-lucide="undo-2"></i></button>
   <button id="mapRedo" title="Rehacer (Ctrl+Y o Ctrl+Mayús+Z)" aria-keyshortcuts="Control+Y Control+Shift+Z" aria-label="Rehacer"><i data-lucide="redo-2"></i></button>
   <button id="mapDelete" type="button" disabled title="Borrar elemento seleccionado (Supr o Retroceso)" aria-keyshortcuts="Delete Backspace">Borrar</button><button id="mapSave" class="primary">Guardar plano</button><button id="saveOriginalTerrainCopy" hidden title="Copia del mapa existente con un objeto decorativo duplicado; no reemplaza el original.">Descargar copia NIF</button><button id="mapClose" aria-label="Cerrar"><i data-lucide="x"></i></button>

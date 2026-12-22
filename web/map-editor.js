@@ -2,12 +2,13 @@ import {readMap,emptyMap,analyze,kinds,addPoint,location,resurrectionTSV,sculpt,
 
 import {createMapView,createResourcePreview,resourceFootprint} from './map-3d.js'
 import {composeTerrain,readPaintTile,previewInventoryIcon} from './map-terrain-detail.js'
+import {initMobSpawns} from './mob-spawns.js'
 export function initMapEditor(catalog,pause,load,dispose){
  const $=id=>document.getElementById(id)
  const dialog=$('mapDialog'),canvas=$('mapCanvas'),ctx=canvas.getContext('2d')
  const palette={select:'#b5c2d0',spawn:'#5ae4c1',npc:'#f1c573',portal:'#b29bff',prop:'#79bcfa',block:'#dc8377'}
  const history=[],future=[],refs={}
- let mask=null,collisionMask=null,revision=0
+ let mask=null,collisionMask=null,revision=0,mobPoint=null,mobsForMap=()=>[]
  const navStatus=$('navStatus')
  function navigationStatus(mode){
   navStatus.dataset.mode=mode
@@ -1111,6 +1112,12 @@ export function initMapEditor(catalog,pause,load,dispose){
    }
    if(o.id===selected){ctx.strokeStyle='#fff';ctx.strokeRect(x+1,top+1,width-2,height-2)}
   }
+  for(const m of mobsForMap(map.id)){
+   const px=m.x/map.step*scale,py=canvas.height/r-m.y/map.step*scale;
+   ctx.strokeStyle='#e79cfe';ctx.fillStyle='#e79cfe';ctx.beginPath();
+   ctx.arc(px,py,Math.max(4,m.radius/map.step*scale),0,Math.PI*2);ctx.stroke();
+   ctx.beginPath();ctx.arc(px,py,3,0,Math.PI*2);ctx.fill();
+  }
  }
  function point(e){
   const b=canvas.getBoundingClientRect()
@@ -1119,6 +1126,7 @@ export function initMapEditor(catalog,pause,load,dispose){
  canvas.onpointerdown=e=>{
   if(e.button!==0)return
   const [x,y]=point(e)
+  if(x>=0&&y>=0&&x<map.width&&y<map.height)mobPoint={map,x:(x+.5)*map.step,y:(y+.5)*map.step}
   if(blockBrush()){
    drag={brush:true};canvas.setPointerCapture(e.pointerId)
    drawBlocked({u:x+.5,v:y+.5},true);return
@@ -1153,6 +1161,11 @@ export function initMapEditor(catalog,pause,load,dispose){
   a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
   a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
+ mobsForMap=initMobSpawns(()=>{
+  const o=current()||map.items.find(row=>row.kind==='spawn')
+  const point=mobPoint?.map===map&&!three?mobPoint:o?location(map,o):{x:map.step/2,y:map.step/2}
+  return {map,point,walkable:(x,y)=>canStand(map,check.blocked,collisionMask,x,y)}
+ },draw)
  $('mapSave').onclick=()=>{download('Mapa-'+map.id+'.bridge.json',map);saved=JSON.stringify(map);message('Descarga solicitada. Conservá el JSON para reabrir el plano.')}
 
  const nativeCopy=$('saveOriginalTerrainCopy')

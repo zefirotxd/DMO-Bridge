@@ -3,7 +3,7 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
 [![اختبارات Windows](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
-**0.20.2 · Windows · نسخة تجريبية**
+**0.20.3 · Windows · نسخة تجريبية**
 
 افحص نماذج GLB وشغّل حركاتها وراجع التسلسل الهرمي للمشهد. بعد إعداد مختبر v487 يمكنك أيضاً نقل العناصر والشخصيات إلى Blender وحفظ نسخ NIF أو KF أو KFM متوافقة.
 
@@ -11,7 +11,7 @@
 
 ## التنزيل لنظام Windows x64
 
-[تنزيلات الإصدار 0.20.2](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2) · اختر **DMO-Bridge-0.20.2-Setup-win-x64.exe** وانقر عليه مرتين للتثبيت. يتضمن Node.js ولا يحتاج إلى صلاحيات المسؤول. تتوفر أيضاً نسخة ZIP محمولة. استخدم Chrome أو Edge مع WebGL. يعمل العارض من دون عميل DMO.
+[تنزيلات الإصدار 0.20.3](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.3) · اختر **DMO-Bridge-0.20.3-Setup-win-x64.exe** وانقر عليه مرتين للتثبيت. يتضمن Node.js ولا يحتاج إلى صلاحيات المسؤول. تتوفر أيضاً نسخة ZIP محمولة. استخدم Chrome أو Edge مع WebGL. يعمل العارض من دون عميل DMO.
 
 **التوافق:** يقرأ البرنامج فهارس HF/PF المتوافقة من الإصدار v16. **لا يدعم Bridge الرسمي الإصدار v32 ولا يخطط لإضافة دعمه.** [تحقق من التوافق قبل ربط العميل](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos).
 

@@ -1,0 +1,33 @@
+name: Publicar DMO Bridge 0.20.3
+on:
+  push:
+    tags:
+      - v0.20.3
+permissions:
+  contents: write
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.1'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run test:maps
+      - run: npm run test:language
+      - run: npm run test:mobs
+      - run: npm run package:win
+      - run: python scripts/build-setup.py
+      - name: Publicar Setup y ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v0.20.3 dist/DMO-Bridge-0.20.3-win-x64.zip dist/DMO-Bridge-0.20.3-win-x64.zip.sha256 dist/DMO-Bridge-0.20.3-Setup-win-x64.exe dist/DMO-Bridge-0.20.3-Setup-win-x64.exe.sha256 --verify-tag --prerelease --title "DMO Bridge 0.20.3" --notes "Interfaz y avisos en ocho idiomas, con preferencia guardada. Algunos diagnósticos técnicos siguen en español. Editor experimental de apariciones mediante copias TSV/JSON; no escribe en servidores. No incluye archivos del juego ni recursos privados."

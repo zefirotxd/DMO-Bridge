@@ -3,7 +3,7 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
 [![Windows 验证](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
-**0.20.2 · Windows · 实验版本**
+**0.20.3 · Windows · 实验版本**
 
 查看 GLB 模型、播放动画并检查场景层级。配置 v487 实验室后，还可以将物体和角色带入 Blender，保存兼容的 NIF、KF 或 KFM 副本。
 
@@ -11,7 +11,7 @@
 
 ## 下载 Windows x64 版
 
-[0.20.2 版下载](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2) · 选择 **DMO-Bridge-0.20.2-Setup-win-x64.exe** 并双击安装。包含 Node.js，无需管理员权限。也可使用便携 ZIP。请使用支持 WebGL 的 Chrome 或 Edge。查看器不依赖 DMO 客户端。
+[0.20.3 版下载](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.3) · 选择 **DMO-Bridge-0.20.3-Setup-win-x64.exe** 并双击安装。包含 Node.js，无需管理员权限。也可使用便携 ZIP。请使用支持 WebGL 的 Chrome 或 Edge。查看器不依赖 DMO 客户端。
 
 **兼容性:** 读取器支持兼容的 v16 HF/PF 索引。**官方 Bridge 不支持 v32，也不计划加入支持。** [连接客户端前请查看兼容性](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos).
 

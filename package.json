@@ -1,6 +1,6 @@
 {
   "name": "dmo-bridge",
-  "version": "0.20.2",
+  "version": "0.20.3",
   "private": true,
   "scripts": {
     "start": "node server.mjs --app",
@@ -12,7 +12,9 @@
     "test:lab": "node tests/textures.mjs && node tests/native.mjs && node tests/workshop.mjs && node tests/static-glb.mjs && node tests/static-glb-ui.mjs && node tests/static.mjs && node tests/multi.mjs && node tests/actors.mjs && node tests/clips.mjs && node tests/export-actors.mjs && node tests/export-kf.mjs && node tests/kfm.mjs && node tests/project.mjs && node tests/ui.mjs",
     "build:launcher": "scripts\\build-launcher.cmd",
     "demo": "node server.mjs --demo",
-    "package:win": "npm run build:launcher && python scripts/package-win.py"
+    "package:win": "npm run build:launcher && python scripts/package-win.py",
+    "test:language": "node tests/language-ui.mjs",
+    "test:mobs": "node tests/mob-spawns.mjs"
   },
   "dependencies": {
     "lucide": "0.468.0",

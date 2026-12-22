@@ -3,7 +3,7 @@
 [Español](README.md) · [English](README.en.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [العربية](README.ar.md)
 
 [![Windows checks](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zefirotxd/digimon-masters-map-editor/actions/workflows/ci.yml)
-**0.20.2 · Windows · Experimental**
+**0.20.3 · Windows · Experimental**
 
 Inspect GLB models, play their animations and review the scene hierarchy. With the v487 lab configured, you can also bring objects and characters into Blender and save compatible NIF, KF or KFM copies.
 
@@ -11,7 +11,7 @@ Inspect GLB models, play their animations and review the scene hierarchy. With t
 
 ## Download for Windows x64
 
-[Version 0.20.2 downloads](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.2) · Choose **DMO-Bridge-0.20.2-Setup-win-x64.exe** and double-click it to install. It includes Node.js and does not need administrator rights. There is also a portable ZIP. Use Chrome or Edge with WebGL. The viewer works without the DMO client.
+[Version 0.20.3 downloads](https://github.com/zefirotxd/digimon-masters-map-editor/releases/tag/v0.20.3) · Choose **DMO-Bridge-0.20.3-Setup-win-x64.exe** and double-click it to install. It includes Node.js and does not need administrator rights. There is also a portable ZIP. Use Chrome or Edge with WebGL. The viewer works without the DMO client.
 
 **Compatibility:** The package reader works with compatible v16 HF/PF indexes. **Official Bridge does not support v32 and does not plan to add it.** [Check compatibility before connecting a client](docs/INSTALACION.md#compatibilidad-de-clientes-y-recursos).
 

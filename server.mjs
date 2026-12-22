@@ -7,6 +7,7 @@ import {kfmEditor} from './kfm.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import path from 'node:path'
+import os from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
 import {enabled,diagnostics,tables,pack03} from './environment.mjs'
@@ -14,7 +15,7 @@ import {catalog} from './catalog.mjs'
 import {workshop} from './workshop.mjs'
 process.chdir(path.dirname(fileURLToPath(import.meta.url)))
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary'}
-const routes={'/map-terrain-detail.js':'web/map-terrain-detail.js','/map-effects.js':'web/map-effects.js','/map-3d.js':'web/map-3d.js','/map-model.js':'web/map-model.js','/map-editor.js':'web/map-editor.js','/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
+const routes={'/i18n.js':'web/i18n.js','/mob-spawns.js':'web/mob-spawns.js','/map-terrain-detail.js':'web/map-terrain-detail.js','/map-effects.js':'web/map-effects.js','/map-3d.js':'web/map-3d.js','/map-model.js':'web/map-model.js','/map-editor.js':'web/map-editor.js','/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
 for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
@@ -148,6 +149,12 @@ async function mapPreview(key,read,res){
   return bytes
  }finally{mapPreviewPending.delete(key)}
 }
+const supportedLanguages=new Set(['es','en','pt','ko','ja','zh-CN','ru','ar'])
+const prefsDir=path.resolve(process.env.BRIDGE_PREFS_DIR||path.join(process.env.LOCALAPPDATA||os.homedir(),'DMO-Bridge'))
+const langFile=path.join(prefsDir,'language.json')
+function savedLang(){
+ try{const lang=JSON.parse(fs.readFileSync(langFile,'utf8')).language;return supportedLanguages.has(lang)?lang:null}catch{return null}
+}
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
@@ -157,6 +164,19 @@ const server=http.createServer(async(req,res)=>{
  if(req.headers.host!==server.address().address+':'+server.address().port||req.headers['sec-fetch-site']==='cross-site')return json({},403)
  try{
   const url=new URL(req.url,'http://127.0.0.1')
+  if(url.pathname==='/ui-language'){
+   if(req.method==='GET')return json({language:savedLang()})
+   if(req.method!=='POST')return json({},405)
+   if(req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='ui-language')return json({},403)
+   const size=Number(req.headers['content-length'])
+   if(!Number.isInteger(size)||size<1||size>128||req.headers['content-type']!=='application/json')return json({},400)
+   let body='';for await(const b of req){body+=b.toString('utf8');if(body.length>128)return json({},400)}
+   const {language}=JSON.parse(body)
+   if(!supportedLanguages.has(language))return json({},400)
+   fs.mkdirSync(prefsDir,{recursive:true})
+   fs.writeFileSync(langFile,JSON.stringify({language})+'\n')
+   return json({language})
+  }
   if(url.pathname==='/connect-client'){
    if(req.method!=='POST')return json({},405)
    if(req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='pick-client')return json({},403)

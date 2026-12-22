@@ -24,4 +24,6 @@ jobs:
       - run: npm test
       - run: npm run test:review
       - run: npm run test:maps
+      - run: npm run test:language
+      - run: npm run test:mobs
       - run: npm run build:launcher

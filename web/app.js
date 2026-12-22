@@ -1,4 +1,5 @@
 import './projects.js'
+import {initLanguage} from './i18n.js'
 import {initMapEditor} from './map-editor.js'
 import {loadMapEffect} from './map-effects.js'
 import {inspectGLB} from './preflight.js'
@@ -816,7 +817,7 @@ initMapEditor(()=>db,pauseReview,async (item,support=false,effect=false,preferre
  if(!response.ok)throw Error('Objeto no disponible')
  return nativeScene(await response.arrayBuffer(),{...item,clips:[]},0,true,portalMotion)
 },dispose)
-icons();requestAnimationFrame(tick)
+icons();initLanguage();requestAnimationFrame(tick)
 let environment
 $('environment').onclick=async()=>{
  const body=$('labDetails')

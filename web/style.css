@@ -182,3 +182,17 @@ footer{font-size:11px;color:var(--mut);padding:0 16px;gap:8px;border-top:1px sol
 #resourcePreviewLarge #resourceModelPreview{height:min(72vh,680px);aspect-ratio:auto}
 #resourcePreviewLarge #resourceIcon{width:min(45vw,45vh,300px);height:auto;image-rendering:pixelated;margin:1rem auto}
 #resourcePreviewLarge #resourceIcon:not([hidden]){display:block}
+
+#mobSpawnsDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;background:var(--side);color:var(--t);border:1px solid #414d59;border-radius:10px}
+#mobSpawnsDialog::backdrop{background:#060b10ba}
+#mobSpawnsDialog form{display:flex;align-items:center;justify-content:space-between}
+#mobSpawnsDialog select{display:block;width:100%}
+#mobSpawnsDialog .actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:.5rem}
+#mobFields label{display:grid;flex:1 1 24%;gap:.25rem}
+#mobFields input{width:100%;min-width:0}
+
+#firstLanguage{position:fixed;z-index:10;bottom:1rem;inset-inline-end:1rem;max-width:min(420px,90vw);padding:.7rem;background:var(--side);border:1px solid var(--edge);border-radius:8px;color:var(--t)}
+#languageDialog{width:min(460px,94vw);max-height:80vh;overflow:auto;background:var(--side);color:var(--t);border:1px solid #414d59;border-radius:10px}
+#languageDialog form{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+#languageDialog::backdrop{background:#060b10ad}
+html[dir=rtl] :is(#mapViewport,#stage){direction:ltr}
