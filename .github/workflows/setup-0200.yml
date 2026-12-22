@@ -1,0 +1,32 @@
+name: Publicar Setup de Windows
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native/Setup.cs'
+      - 'scripts/build-setup.py'
+      - '.github/workflows/setup-0200.yml'
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Descargar distribución pública
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          gh release download v0.20.0 -D dist -p DMO-Bridge-0.20.0-win-x64.zip -p DMO-Bridge-0.20.0-win-x64.zip.sha256
+      - run: python scripts/build-setup.py
+      - name: Adjuntar instalador verificado
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.20.0 dist/DMO-Bridge-0.20.0-Setup-win-x64.exe dist/DMO-Bridge-0.20.0-Setup-win-x64.exe.sha256
