@@ -49,7 +49,7 @@ Usá Windows, Git, Node.js 26 con npm y Chrome o Edge con WebGL.
 
 ```powershell
 git clone https://github.com/zefirotxd/digimon-masters-map-editor.git
-cd DMO-Bridge
+cd digimon-masters-map-editor
 npm ci
 npm test
 npm start
@@ -64,7 +64,7 @@ Para abrir el visor sin consultar el catálogo, ejecutá `npm run demo` y abrí 
 | Objetivo | Qué necesitás | Guía |
 | --- | --- | --- |
 | Ver un GLB o probar Baliza | Instalación básica | [Primer recorrido](docs/GUIA.md#primer-recorrido) |
-| Explorar el catálogo v487 | Pack01, cinco índices locales y lector nativo para la vista 3D | [Laboratorio](docs/INSTALACION.md#laboratorio-v487) |
+| Explorar el catálogo v487 | Pack01 compatible y lector nativo para la vista 3D | [Laboratorio](docs/INSTALACION.md#laboratorio-v487) |
 | Editar objetos, esqueletos y acciones | Laboratorio y Blender 3.6 | [Flujos de edición](docs/GUIA.md) |
 | Entender las diferencias entre objetos, tamers y Digimon | Informes incluidos | [Investigación](docs/investigacion/README.md) |
 | Desarrollar y probar cambios | Código fuente y pruebas según el módulo | [Arquitectura](docs/ARQUITECTURA.md) · [Contribuir](CONTRIBUTING.md) |
