@@ -60,7 +60,7 @@ export function diagnostics(db,scan){
  add('Catálogo avanzado de objetos',!missing.length,'Opcional. Requiere índices adicionales compatibles con este cliente.')
  add('Catálogo',db?.list.length,'Comprobá que el índice sea v16 y las tablas correspondan al paquete.')
  const models=db?.modelIndex
- add('Modelos y animaciones',models?.native,models?models.native+' directos de Pack01; '+models.legacy+' desde índices de compatibilidad.':'Falta Model.dat o no se pudo abrir el catálogo.')
+ add('Modelos y animaciones',models?.native||models?.legacy,models?.issue==='missing'?'El cliente seleccionado no incluye la tabla de modelos. El editor y los mapas siguen disponibles.':models?.issue==='incompatible'?'No se pudo leer la tabla de modelos de ese cliente. El editor y los mapas siguen disponibles.':models?.source?models.native+' modelos directos; '+models.legacy+' desde índices de compatibilidad. Tabla detectada automáticamente en '+models.source+'.':'No se pudo abrir el catálogo del cliente seleccionado.')
  for(const [name,label] of [['reader','Vista 3D'],['truck','Objetos estáticos'],['kf','Acciones KF'],['kfm','Transiciones KFM']])
   add(label,file(path.join(app,'native',name+'.exe')),'Compilá las herramientas locales para generar '+name+'.exe.')
  add('Blender',file(blender),'Instalá Blender 3.6 o definí BRIDGE_BLENDER.')

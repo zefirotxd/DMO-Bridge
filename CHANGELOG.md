@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 0.20.2 · Tabla de modelos automática
+
+- Bridge detecta Model.dat en Pack01 o en la carpeta Data del cliente, sin pedir el archivo aparte. Si falta o es incompatible, el editor y los mapas siguen disponibles.
+
 ## 0.20.1 · Inicio sin carpetas internas
 
 - El editor abre sin cliente. Conectar mi cliente de DMO es opcional y solo pide la carpeta del juego o Data.

@@ -1,10 +1,10 @@
 {
   "name": "dmo-bridge",
-  "version": "0.20.1",
+  "version": "0.20.2",
   "private": true,
   "scripts": {
     "start": "node server.mjs --app",
-    "test": "node tests/maps.mjs && node tests/terrain-tables.mjs && node tests/terrain-import.mjs && node tests/glb-layout.mjs && node tests/preflight.mjs && node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
+    "test": "node tests/client-model-data.mjs && node tests/maps.mjs && node tests/terrain-tables.mjs && node tests/terrain-import.mjs && node tests/glb-layout.mjs && node tests/preflight.mjs && node tests/audit.mjs && node tests/textures.mjs && node tests/viewer.mjs",
     "build:native": "native\\build.cmd",
     "scan": "node tests/scan.mjs",
     "test:maps": "node tests/map-ui.mjs",

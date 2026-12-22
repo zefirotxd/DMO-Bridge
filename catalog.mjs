@@ -39,6 +39,27 @@ export function modelDefinitions(bytes){
  if(offset!==bytes.length)fail()
  return models
 }
+// Resolve only against the client the user selected; never ask for a separate file.
+export function clientModelData(indexPath,readPacked){
+ const limit=16*1024*1024
+ try{
+  const packed=readPacked(limit)
+  if(packed!==null)return {definitions:modelDefinitions(packed),source:'Pack01',issue:null}
+  const loose=path.join(path.dirname(indexPath),'Model.dat')
+  const info=fs.lstatSync(loose,{throwIfNoEntry:false})
+  if(!info)return {definitions:new Map(),source:null,issue:'missing'}
+  if(!info.isFile()||info.size<4||info.size>limit)return {definitions:new Map(),source:null,issue:'incompatible'}
+  const fd=fs.openSync(loose,'r')
+  try{
+   const measured=fs.fstatSync(fd)
+   if(!measured.isFile()||measured.size!==info.size)return {definitions:new Map(),source:null,issue:'incompatible'}
+   const bytes=Buffer.alloc(measured.size)
+   if(fs.readSync(fd,bytes,0,bytes.length,0)!==bytes.length)throw Error('Lectura incompleta')
+   return {definitions:modelDefinitions(bytes),source:'Data',issue:null}
+  }finally{fs.closeSync(fd)}
+ }catch{return {definitions:new Map(),source:null,issue:'incompatible'}}
+}
+
 // Metadata only, from the little-endian binary KFM used by the v487 package.
 export function indexedKfm(bytes){
  const header=';Gamebryo KFM File Version 2.2.0.0b\n'
@@ -93,7 +114,10 @@ export function catalog(){
  }catch{}
  const fd=fs.openSync(packFile,'r')
  try{
-  definitions=modelDefinitions(fileReader('Data\\Model.dat',fd,16*1024*1024))
+  const resolved=clientModelData(indexFile,limit=>file('Data\\Model.dat')?fileReader('Data\\Model.dat',fd,limit):null)
+  definitions=resolved.definitions
+  modelIndex.source=resolved.source
+  modelIndex.issue=resolved.issue
   for(const [id,def] of definitions){
    const kfm=def.kfm
    const kind=/^data\\(digimon|tamer|npc)\\/i.exec(kfm)?.[1]?.toLowerCase()

@@ -826,7 +826,7 @@ $('environment').onclick=async()=>{
   const state=environment||await fetch('/environment').then(r=>r.json())
   const checks=state.checks.map(c=>'<div class="check"><div class="line">'+esc(c.label)+
    (c.ok?'<span>Detectado</span>':'<span class="missing">Pendiente</span>')+'</div>'+
-   (c.ok?'':'<p>'+esc(c.hint)+'</p>')+'</div>').join('')
+   (c.ok&&c.label!=='Modelos y animaciones'?'':'<p>'+esc(c.hint)+'</p>')+'</div>').join('')
   const connected=state.mode==='catalog'
   body.innerHTML='<strong>'+(connected?fmt(state.count)+' recursos en el catálogo':'Editor independiente')+'</strong>'+
    '<p>Podés editar y guardar mapas sin conectar el juego. Para usar sus recursos, elegí tu propia carpeta de DMO o su subcarpeta Data.</p>'+
