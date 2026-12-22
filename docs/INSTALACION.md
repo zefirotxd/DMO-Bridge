@@ -18,6 +18,22 @@ Ejecutá **Instalar.cmd** desde el ZIP extraído. Comprueba los archivos contra 
 
 Cada versión mantiene sus proyectos, índices generados y configuración por separado. Respaldá `proyectos` antes de retirar una instalación. Para desinstalar, cerrá la app y quitá únicamente el acceso directo y la carpeta de esa versión tras resguardar tus archivos.
 
+## Compatibilidad de clientes y recursos
+
+| Caso | Estado en DMO Bridge 0.20.2 |
+| --- | --- |
+| Visor GLB y planos de Bridge | Funcionan sin cliente de DMO ni carpeta de laboratorio. |
+| Cliente v487 con Pack01 HF/PF v16 del formato comprobado | Lectura local del catálogo. Se detecta Model.dat dentro de Pack01 o en el Data del mismo cliente. |
+| Pack03 HF/PF v16 compatible | Tablas de mapas, NPC y portales. Es opcional para el visor; los datos del juego no vienen en el instalador. |
+| Eclipse con índices HF v32 | **No soportado.** Elegir Model.dat aparte, cambiarle el nombre al paquete o usar Windows de 64 bits no agrega compatibilidad. |
+| Otras variantes de cliente o paquetes protegidos | No se garantiza compatibilidad ni se saltan protecciones. El visor independiente sigue disponible. |
+| Vistas nativas NIF/KF/KFM, algunos objetos y flujos de Blender | Requieren herramientas locales y, en algunos casos, índices adicionales compatibles. |
+| Instalar o recorrer en DMO un mapa exportado por Bridge | No está validado en la versión pública. Guardar un plano de Bridge no modifica el juego. |
+
+El número v16 o v32 identifica el formato del índice del paquete, no la arquitectura de Windows. Si el catálogo falla, comprobá el formato del cliente antes de buscar un archivo aparte. No mezcles archivos de servidores distintos.
+
+La tabla describe Bridge oficial. Las variantes mantenidas por terceros no están verificadas por este proyecto.
+
 ## Activar el laboratorio desde el ZIP
 
 No se necesita un laboratorio para abrir el editor. En la pestaña **DMO**, elegí **Conectar mi cliente de DMO**, o ejecutá **Conectar mi cliente de DMO.cmd**. Seleccioná tu carpeta del cliente o su subcarpeta Data. Bridge guarda la ruta en cliente.txt y lee Pack01 y, si existe, Pack03 sin copiarlos ni descomprimirlos. Cerrá y volvé a abrir Bridge después de elegir la carpeta. Bridge detecta Model.dat automáticamente dentro de Pack01 o, si no está en el paquete, en ese mismo Data. No hay que buscar ni extraer el archivo por separado.
