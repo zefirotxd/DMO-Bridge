@@ -31,6 +31,7 @@ playwright-report/
 /tests/work/
 /objetos.json
 /laboratorio.txt
+/cliente.txt
 /client*/
 /Investigacion-DMO-v487/
 *.tsv

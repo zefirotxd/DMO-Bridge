@@ -23,6 +23,10 @@ Trabajá en la carpeta que realmente vas a usar, instalada o portátil. El ZIP n
 3. Instalá Blender 3.6 para editar. **Indexar objetos.cmd** es opcional y puede demorar. Volvé a ejecutarlo si cambiás de cliente.
 4. Reiniciá la aplicación y abrí **DMO → Estado del laboratorio**. El panel indica presencia de archivos, no garantiza compatibilidad de cada recurso. Si los datos faltan, el visor GLB sigue disponible.
 
+### Usar otro cliente sin copiar los paquetes
+
+Con el laboratorio v487 ya configurado, creá `cliente.txt` junto a `laboratorio.txt` con la ruta absoluta (UTF-8, sin comillas) a la carpeta del cliente o a su subcarpeta `Data`. También podés usar `BRIDGE_CLIENT`, que tiene prioridad. El editor lee los pares HF/PF de Pack01 y, cuando está presente, Pack03, directamente de esa carpeta. No necesita Pack02 ni extrae el contenido al disco. Si la ruta está mal, no cambia silenciosamente al cliente anterior. Bridge lee MapList, MapNpc y MapPortal de Pack03; no hacen falta sus exportaciones TSV para los mapas. Bridge lee también Model.dat y los KFM compatibles de Pack01. Las tablas de nombres de personajes son opcionales; los índices de terrenos e instancias y las herramientas nativas siguen siendo necesarios. Los KFM de formato no admitido pueden usar índices locales de compatibilidad. Usá índices que correspondan al mismo cliente.
+
 Para volver al visor independiente en la distribución, quitá la variable `BRIDGE_ROOT` y renombrá `laboratorio.txt`. Con el código fuente, `npm run demo` omite la conexión explícitamente.
 
 Para crear el paquete desde el código fuente en Windows x64, instalá Python 3.11 o posterior, Node.js 26 y .NET Framework 4. Ejecutá `npm ci` y `npm run package:win`. La compilación necesita conexión para obtener las dependencias y la licencia de Node.js. El ZIP y su suma quedan en `dist`.

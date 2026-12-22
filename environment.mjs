@@ -17,20 +17,49 @@ if(!demo&&!selected&&fs.existsSync(config)){
 export const root=path.resolve(selected||path.dirname(app))
 export const enabled=!demo&&!invalid&&(!portable||Boolean(selected))
 export const tables=path.join(root,'Investigacion-DMO-v487')
-export const indexFile=path.join(root,'client','Data','pack01.hf')
-export const packFile=path.join(root,'client','Data','pack01.pf')
+const clientConfig=path.join(app,'cliente.txt')
+const absolute=value=>path.isAbsolute(value)&&!value.includes('\0')&&!/[\r\n]/.test(value)
+const file=p=>Boolean(p&&fs.statSync(p,{throwIfNoEntry:false})?.isFile())
+export function findClientPacks(client){
+ if(!absolute(client))throw Error('La ruta del cliente tiene que ser absoluta.')
+ for(const data of [path.join(client,'Data'),client]){
+  let entries
+  try{entries=fs.readdirSync(data)}catch(e){if(['ENOENT','ENOTDIR'].includes(e.code))continue;throw e}
+  const pair=n=>{
+   const match=extension=>{
+    const names=entries.filter(name=>name.toLowerCase()===('pack'+n+'.'+extension))
+    return names.length===1?path.join(data,names[0]):null
+   }
+   const index=match('hf'),pack=match('pf')
+   return file(index)&&file(pack)?{index,pack}:null
+  }
+  const one=pair('01')
+  if(one)return {one,three:pair('03')}
+ }
+ throw Error('No se encontró un par Pack01.hf y Pack01.pf en la carpeta del cliente.')
+}
+let packs,clientError
+if(enabled)try{
+ const client=process.env.BRIDGE_CLIENT||(file(clientConfig)?fs.readFileSync(clientConfig,'utf8').replace(/^\uFEFF/,'').trim():null)
+ packs=findClientPacks(client??path.join(root,'client'))
+}catch(e){clientError=e.message}
+export const indexFile=packs?.one.index
+export const packFile=packs?.one.pack
+export const pack03=packs?.three
 export const blender=process.env.BRIDGE_BLENDER||'C:/Program Files/Blender Foundation/Blender 3.6/blender.exe'
 export const sdk=path.join(root,'client-v487-source','Gamebryo2.3')
-const file=p=>fs.statSync(p,{throwIfNoEntry:false})?.isFile()===true
-const names=['digimon','fichas-tamer','pack01-modelos','pack01-acciones','pack01-instancias']
+const names=['pack01-instancias','pack01-terrenos']
 export function diagnostics(db,scan){
  const checks=[]
  function add(label,ok,hint){checks.push({label,ok:Boolean(ok),hint})}
  if(!enabled)return {mode:'demo',count:0,checks,invalid}
  const missing=names.filter(n=>!file(path.join(tables,n+'.tsv')))
- add('Pack01',file(indexFile)&&file(packFile),'Revisá client/Data y el par HF y PF de v487.')
- add('Tablas v487',!missing.length,'Faltan '+missing.join(', ')+'.tsv en Investigacion-DMO-v487.')
+ add('Pack01',packs?.one,clientError||'Paquete original, en modo solo lectura.')
+ add('Pack03',pack03,'Opcional para el visor; necesario para leer la apariencia original de los NPC.')
+ add('Índices de terreno v487',!missing.length,'Faltan '+missing.join(', ')+'.tsv en Investigacion-DMO-v487.')
  add('Catálogo',db?.list.length,'Comprobá que el índice sea v16 y las tablas correspondan al paquete.')
+ const models=db?.modelIndex
+ add('Modelos y animaciones',models?.native,models?models.native+' directos de Pack01; '+models.legacy+' desde índices de compatibilidad.':'Falta Model.dat o no se pudo abrir el catálogo.')
  for(const [name,label] of [['reader','Vista 3D'],['truck','Objetos estáticos'],['kf','Acciones KF'],['kfm','Transiciones KFM']])
   add(label,file(path.join(app,'native',name+'.exe')),'Compilá las herramientas locales para generar '+name+'.exe.')
  add('Blender',file(blender),'Instalá Blender 3.6 o definí BRIDGE_BLENDER.')

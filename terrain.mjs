@@ -35,6 +35,7 @@ export async function buildTerrain(data,radius,refs,terrainOnly=false,db){
  if(!available())throw Error('Falta el generador de terreno local.')
  if(busy)throw Error('Ya se está generando un terreno.')
  const project=readMap(data)
+ if(project.texturePaint)throw Error('Las texturas pintadas se conservan en el plano y la vista previa; todavía no se exportan a las capas nativas de DMO.')
  const source=terrainOnly?{...project,items:project.items.filter(o=>o.kind==='spawn')}:project
  const {m,row,w,h,x,y,tables}=validateTerrain(source,radius,refs)
  if(m.heights&&!['GroundRelief.exe','BridgeRelief.exe'].every(f=>fs.existsSync(path.join(tools(),f))))throw Error('Falta el generador de relieve local.')

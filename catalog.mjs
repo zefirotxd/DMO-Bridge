@@ -11,7 +11,64 @@ function key(name){
  for(const b of Buffer.from(name.toLowerCase())) if(b!==46&&b!==92) h=(Math.imul(h,33)+b)>>>0
  return h
 }
+// v487 x86 CsModelData records. Preserve KFM selection independently of event lists.
+export function modelDefinitions(bytes){
+ let offset=0
+ const fail=()=>{throw Error('Model.dat: estructura v487 no reconocida en '+offset)}
+ const take=n=>{if(!Number.isSafeInteger(n)||n<0||n>bytes.length-offset)fail();const start=offset;offset+=n;return start}
+ const count=(n,max,min)=>{if(n<0||n>max||n>Math.floor((bytes.length-offset)/min))fail();return n}
+ const models=new Map()
+ const total=count(bytes.readUInt32LE(take(4)),50000,196)
+ for(let i=0;i<total;i++){
+  const at=take(196),id=bytes.readUInt32LE(at)
+  const kfm=bytes.toString('latin1',at+4,at+164).split('\0',1)[0]
+  const scale=bytes.readFloatLE(at+164),height=bytes.readFloatLE(at+168),width=bytes.readFloatLE(at+172)
+  const sequences=count(bytes.readInt32LE(at+176),10000,16)
+  if(!id||models.has(id)||![scale,height,width].every(Number.isFinite))fail()
+  const actions=[],sequenceStats=[]
+  for(let j=0;j<sequences;j++){
+   const at=take(16),action=bytes.readUInt32LE(at)
+   const events=count(bytes.readInt32LE(at+4),10000,192),loops=bytes.readInt32LE(at+8)
+   take(events*192)
+   const shaders=count(bytes.readInt32LE(at+12),10000,68)
+   take(shaders*68)
+   actions.push(action);sequenceStats.push({id:action,events,loops,shaders})
+  }
+  models.set(String(id),{id,kfm,scale,height,width,actions,sequenceStats})
+ }
+ if(offset!==bytes.length)fail()
+ return models
+}
+// Metadata only, from the little-endian binary KFM used by the v487 package.
+export function indexedKfm(bytes){
+ const header=';Gamebryo KFM File Version 2.2.0.0b\n'
+ let p=header.length
+ const fail=()=>{throw Error('KFM: estructura no reconocida en '+p)}
+ const take=n=>{if(!Number.isSafeInteger(n)||n<0||n>bytes.length-p)fail();const at=p;p+=n;return at}
+ const u=()=>bytes.readUInt32LE(take(4))
+ const string=()=>{const n=u();if(n>4096)fail();const at=take(n);return bytes.toString('latin1',at,at+n)}
+ const count=max=>{const n=u();if(n>max)fail();return n}
+ if(bytes.subarray(0,p).toString('ascii')!==header||bytes[take(1)]!==1)fail()
+ const nif=string(),root=string()
+ take(16)
+ const n=count(10000),clips=[]
+ for(let i=0;i<n;i++){
+  const id=String(u()),kf=string(),slot=String(u())
+  const transitions=count(20000)
+  for(let j=0;j<transitions;j++){
+   take(4);const type=u();if(type>6)fail();if(type>=4)continue
+   take(4)
+   const pairs=count(10000)
+   for(let k=0;k<pairs;k++){string();string()}
+   take(count(10000)*8)
+  }
+  clips.push({id,kf,slot})
+ }
+ if(bytes.length-p<4)fail()
+ return {nif,root,clips}
+}
 export function catalog(){
+ if(!indexFile||!packFile)throw Error('No hay un par Pack01 configurado.')
  const data=fs.readFileSync(indexFile)
  const size=fs.statSync(packFile).size
  if(data.readUInt32LE(0)!==16||data.length!==8+data.readUInt32LE(4)*24)throw Error('Índice de Pack01 incompatible')
@@ -21,23 +78,67 @@ export function catalog(){
   if(data[i]===1&&offset+length<=size)index.set(data.readUInt32LE(i+12),[offset,length])
  }
  const file=n=>/^[\x20-\x7e]+$/.test(n)&&index.get(key(n))
- const labels=new Map(table('digimon').map(r=>[r[1],r[2]]))
- for(const r of table('fichas-tamer'))labels.set(r[0],r[1])
- const items=new Map()
- for(const [id,group,kfm,,,,nif,,root,,,,complete] of table('pack01-modelos')){
-  if(complete!=='1'||!file(kfm)||!file(nif))continue
+
+ let definitions
+ const fileReader=(name,fd,limit)=>{
+  const entry=file(name)
+  if(!entry||entry[1]>limit)throw Error('Recurso de catálogo no disponible.')
+  const [offset,len]=entry,bytes=Buffer.alloc(len)
+  if(fs.readSync(fd,bytes,0,len,offset)!==len)throw Error('Recurso de catálogo incompleto.')
+  return bytes
+ }
+ const actorNames=new Map(),items=new Map(),modelIndex={native:0,legacy:0,unsupported:0}
+ for(const [name,n,label] of [['digimon',1,2],['fichas-tamer',0,1]])try{
+  for(const row of table(name))actorNames.set(row[n],row[label])
+ }catch{}
+ const fd=fs.openSync(packFile,'r')
+ try{
+  definitions=modelDefinitions(fileReader('Data\\Model.dat',fd,16*1024*1024))
+  for(const [id,def] of definitions){
+   const kfm=def.kfm
+   const kind=/^data\\(digimon|tamer|npc)\\/i.exec(kfm)?.[1]?.toLowerCase()
+   if(!kind||!file(kfm))continue
+   const dir=path.win32.dirname(kfm),group={digimon:'Digimon',tamer:'Tamer',npc:'Npc'}[kind]
+   try{
+    const data=indexedKfm(fileReader(kfm,fd,16*1024*1024))
+    const resolve=p=>path.win32.join(dir,p.replace(/^\.[\\/]/,''))
+    const nif=resolve(data.nif)
+    const parts=group==='Tamer'?['Head','Up','Hand','Down','Shoes'].map(x=>path.win32.join(path.win32.dirname(nif),x+'.nif')):[]
+    if(!/^data\\/i.test(nif)||!file(nif)||!parts.every(file))continue
+    const clips=data.clips.map(c=>({...c,kf:resolve(c.kf)})).filter(c=>/^data\\/i.test(c.kf)&&file(c.kf)).sort((a,b)=>Number(a.id)-Number(b.id))
+    const staticModel=group==='Npc'&&!data.clips.length
+    if(!clips.length&&!staticModel)continue
+    items.set(id,{id,group,name:actorNames.get(id)||path.win32.basename(dir),nif,kfm,root:data.root,parts,clips,staticModel,...profile(def)})
+    modelIndex.native++
+   }catch{modelIndex.unsupported++}
+  }
+ }finally{fs.closeSync(fd)}
+ function profile(def){
+  if(def?.scale>0&&def.scale<=100&&def.height>0&&def.height<=100)return {toolScale:def.scale,toolHeight:def.height*100}
+ }
+ // Legacy fallback only for KFM layouts the direct reader does not support,
+ // and only when the KFM path matches this client's Model.dat.
+ let legacy=[]
+ if(modelIndex.unsupported)try{legacy=table('pack01-modelos')}catch{}
+ const legacyIds=new Set()
+ for(const [id,group,kfm,,,,nif,,root,declared,,,complete] of legacy){
+  const def=definitions.get(id)
+  if(items.has(id)||!def||def.kfm.toLowerCase()!==kfm.toLowerCase()||complete!=='1'||!file(kfm)||!file(nif))continue
   const dir=path.win32.dirname(nif)
   const parts=group==='Tamer'?['Head','Up','Hand','Down','Shoes'].map(x=>dir+'\\'+x+'.nif'):[]
   if(!parts.every(file))continue
-  items.set(id,{id,group,name:labels.get(id)||path.win32.basename(dir),nif,kfm,root,parts,clips:[]})
+  legacyIds.add(id)
+  items.set(id,{id,group,name:actorNames.get(id)||path.win32.basename(dir),nif,kfm,root,parts,clips:[],staticModel:group==='Npc'&&declared==='0',...profile(def)})
  }
- for(const [id,action,kf,slot,ok] of table('pack01-acciones')){
-  const item=items.get(id)
-  if(item&&ok==='1'&&file(kf))item.clips.push({id:action,kf,slot})
+ let legacyClips=[]
+ if(legacyIds.size)try{legacyClips=table('pack01-acciones')}catch{}
+ for(const [id,action,kf,slot,ok] of legacyClips){
+  if(legacyIds.has(id)&&ok==='1'&&file(kf))items.get(id).clips.push({id:action,kf,slot})
  }
- for(const [id,x] of items){
-  if(!x.clips.length)items.delete(id)
-  x.clips.sort((a,b)=>Number(a.id)-Number(b.id))
+ for(const id of legacyIds){
+  const x=items.get(id)
+  if(!x.clips.length&&!x.staticModel)items.delete(id)
+  else{modelIndex.legacy++;x.clips.sort((a,b)=>Number(a.id)-Number(b.id))}
  }
  const map=new Map()
  for(const row of table('pack01-instancias')){
@@ -50,7 +151,11 @@ export function catalog(){
    map.set(canon,item);items.set(uid,item)
   }
   const item=map.get(canon);item.uses++
-  if(Number(row[10])&0x400)item.portal=true
+  const flags=Number(row[10])
+  if(flags&0x400)item.portal=true
+  if(flags&0x800)item.mapFloor=true
+  if(flags&0x10000000)item.mapEffect=true
+  if(flags&0x140002)item.mapMotion=true
   if(id==='19930'&&filename.includes('Truck'))item.instance=id
  }
  // Older instances can refer to a newer NIF that no longer carries the portal property.
@@ -62,11 +167,11 @@ export function catalog(){
    if(pos<0||!/(?:^|[,\s])pt(?:[,\s]|\0|$)/.test(props)||/(?:^|[,\s])actor(?:[,\s]|\0|$)/.test(props))item.portal=false
   }catch{item.portal=false}
  }
- const list=[...items.values()].map(({id,group,name,nif,clips,instance,uses,portal})=>({id,group,name,nif,count:clips.length,instance,uses,portal}))
+ const list=[...items.values()].map(({id,group,name,nif,clips,instance,uses,portal,staticModel,toolScale,toolHeight,mapEffect,mapMotion,mapFloor})=>({id,group,name,nif,count:clips.length,instance,uses,portal,staticModel,toolScale,toolHeight,mapEffect,mapMotion,mapFloor}))
  let pending=0
- function preview(id,action,rig=false,copies=null,kfSize=0,kfm=null){
+ function preview(id,action,rig=false,copies=null,kfSize=0,kfm=null,support=false,particles=false,motion=false){
   const item=items.get(id)
-  if(!item||!(item.clips.some(x=>x.id===action)||(!item.kfm&&action==='0')))throw Error('Acción o modelo desconocido')
+  if(!item||!(item.clips.some(x=>x.id===action)||((!item.kfm||item.staticModel)&&action==='0'&&!rig)))throw Error('Acción o modelo desconocido')
   if(pending>=3)throw Error('Hay tres lecturas en curso. Esperá un momento.')
   const paths=new Set([item.nif,item.kfm,...item.parts,...item.clips.map(c=>c.kf)].filter(Boolean))
   const sources=[item.nif,...item.parts]
@@ -78,10 +183,10 @@ export function catalog(){
   const errors={3:'No se pudo leer Pack01',5:'No se pudo cargar el modelo',6:'La acción no pudo activarse',7:'No se pudo abrir una pieza',8:'No hay triángulos visibles',9:'Modelo demasiado grande para la vista previa',11:'Particiones de piel incompatibles',24:'El SDK no completó la transición seleccionada.'}
   pending++
   return new Promise((resolve,reject)=>{
-   const child=execFile('native/reader.exe',[item.kfm||item.nif,action,...item.parts,...(rig?[rig==='layout'?'--layout':rig==='clip'?'--clip':'--rig']:[])],{env:{...process.env,BRIDGE_PACK:packFile,BRIDGE_COPIES:copies||'',BRIDGE_TARGET:kfm?.target||'',BRIDGE_LENGTH:String(kfm?.duration||0)},encoding:'buffer',timeout:20000,maxBuffer:96*1024*1024,windowsHide:true},(err,buf)=>{
+   const child=execFile('native/reader.exe',[item.staticModel?item.nif:item.kfm||item.nif,action,...item.parts,...(rig?[rig==='layout'?'--layout':rig==='clip'?'--clip':'--rig']:[]),...(support?['--support']:[]),...(particles?['--particles']:[]),...(motion?['--motion']:[])],{env:{...process.env,BRIDGE_PACK:packFile,BRIDGE_COPIES:copies||'',BRIDGE_TARGET:kfm?.target||'',BRIDGE_LENGTH:String(kfm?.duration||0)},encoding:'buffer',timeout:20000,maxBuffer:96*1024*1024,windowsHide:true},(err,buf)=>{
     pending--
-    if(err||buf.length<20||buf.readUInt32LE(0)!==(rig==='layout'?0x3159414c:rig?0x31474952:0x324f4d44))return reject(Error(errors[err?.code]||'El SDK no completó la lectura de este recurso'))
-    if(rig)return resolve(buf)
+    if(err||buf.length<20||buf.readUInt32LE(0)!==(rig==='layout'?0x3159414c:rig?0x31474952:particles?0x31584650:0x324f4d44))return reject(Error(errors[err?.code]||'El SDK no completó la lectura de este recurso'))
+    if(rig||support||particles)return resolve(buf)
     try{resolve(attachMaps(buf,item,file))}catch(e){reject(e)}
    })
    child.stdin.on('error',()=>{});child.stdin.end(input)
@@ -121,5 +226,5 @@ export function catalog(){
   const name=item.nif.slice(0,-3)+'csp'
   return file(name)?terrainBytes(name):null
  }
- return {terrainBytes,collisionFile,items,list,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
+ return {terrainBytes,hasTerrainTexture:name=>{const entry=file(name);return !!entry&&entry[1]>=18&&entry[1]<=8*1024*1024},collisionFile,items,list,modelIndex,preview,original,truck,mapFiles,withMaps:(buf,item)=>attachMaps(buf,item,file)}
 }

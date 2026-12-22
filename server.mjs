@@ -1,6 +1,7 @@
-import {sampleBase} from './terrain-color.mjs'
-import {importTerrain} from './terrain-import.mjs'
-import {importTables} from './terrain-tables.mjs'
+import {matchesTheme} from './web/map-model.js'
+import {sampleBase,previewBase,terrainMaterial} from './terrain-color.mjs'
+import {importTerrain,duplicateTerrainDecoration} from './terrain-import.mjs'
+import {importTables,packedNpcDefinitions,packedMapTables,originalNavigation} from './terrain-tables.mjs'
 import {available,buildTerrain} from './terrain.mjs'
 import {kfmEditor} from './kfm.mjs'
 import http from 'node:http'
@@ -8,12 +9,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {spawn} from 'node:child_process'
-import {enabled,diagnostics,tables} from './environment.mjs'
+import {enabled,diagnostics,tables,pack03} from './environment.mjs'
 import {catalog} from './catalog.mjs'
 import {workshop} from './workshop.mjs'
 process.chdir(path.dirname(fileURLToPath(import.meta.url)))
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.glb':'model/gltf-binary'}
-const routes={'/map-3d.js':'web/map-3d.js','/map-model.js':'web/map-model.js','/map-editor.js':'web/map-editor.js','/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
+const routes={'/map-terrain-detail.js':'web/map-terrain-detail.js','/map-effects.js':'web/map-effects.js','/map-3d.js':'web/map-3d.js','/map-model.js':'web/map-model.js','/map-editor.js':'web/map-editor.js','/preflight.js':'web/preflight.js','/prepare.js':'web/prepare.js','/projects.js':'web/projects.js','/audit.js':'web/audit.js','/textures.js':'web/textures.js','/':'web/index.html','/app.js':'web/app.js','/style.css':'web/style.css','/Baliza.glb':'examples/Baliza.glb','/icons.js':'node_modules/lucide/dist/umd/lucide.min.js'}
 for(const name of ['three.module.js','three.core.js'])routes['/'+name]='node_modules/three/build/'+name
 for(const name of ['controls/OrbitControls.js','loaders/GLTFLoader.js','loaders/TGALoader.js','utils/BufferGeometryUtils.js'])routes['/addons/'+name]='node_modules/three/examples/jsm/'+name
 let db,why,heartbeat=Date.now()
@@ -34,25 +35,115 @@ function referenceRows(name){
   return fs.readFileSync(file,'utf8').trimEnd().split(/\r?\n/).slice(1).map(row=>row.split('\t'))
  }catch{return []}
 }
+let nativeMapRows=null,mapTableError
+if(db&&pack03)try{nativeMapRows=packedMapTables(pack03.index,pack03.pack)}
+catch(e){mapTableError=e.message;console.warn('Tablas de mapas: '+mapTableError)}
+const mapRows=kind=>nativeMapRows?.[kind]??(pack03?[]:referenceRows({
+ maps:'pack03-mapas',npcs:'pack03-npc',portals:'pack03-portales'
+}[kind]))
+if(db)status.checks.push({label:'Tablas de mapas',ok:Boolean(nativeMapRows),
+ hint:mapTableError||(nativeMapRows?'MapList, MapNpc y MapPortal leídas desde Pack03.':'Pack03 ausente. Se puede usar la referencia local si está disponible.')})
 function mapReferences(){
- const maps=referenceRows('pack03-mapas').map(([id,name,,,width,height])=>({
+ const maps=mapRows('maps').map(([id,name,,,width,height])=>({
   id:Number(id),name,width:Number(width),height:Number(height)
  })).filter(m=>[m.id,m.width,m.height].every(n=>Number.isSafeInteger(n)&&n>0))
- const rows=referenceRows('pack03-npc')
+ const rows=mapRows('npcs')
  const npcs=[...new Set((rows.length?rows:referenceRows('npc-en-mapas')).map(row=>Number(row[0])).filter(n=>Number.isSafeInteger(n)&&n>0))]
- return {maps,npcs}
+ return {maps,npcs,staticAssets:db?.list.filter(x=>x.staticModel)||[],npcAssets:db?[...(placedNpcDefinitions()?.values()||[])].map(n=>({...n,nif:db.items.get(String(n.model))?.nif||''})):[]}
 }
 const terrains=db?referenceRows('pack01-terrenos').filter(([p])=>/^Map\\.+\.nif$/i.test(p)):[]
-const mapIDs=new Map()
-if(db)for(const [id,,name] of referenceRows('pack03-mapas')){
+const mapIDs=new Map(),mapNames=new Map()
+if(db)for(const [id,label,name,,,,description] of mapRows('maps')){
  const key=name?.toLowerCase().replace(/^\.\\/,'')
  if(!key||!Number.isSafeInteger(+id)||+id<=0)continue
  if(!mapIDs.has(key))mapIDs.set(key,[])
  mapIDs.get(key).push(+id)
+ mapNames.set(+id,{id:+id,name:description||label,code:label})
 }
+
+let paintCatalog
+function terrainPaintFiles(){
+ if(paintCatalog)return paintCatalog
+ const paths=new Map()
+ if(db)for(const [name] of terrains)try{
+  const {layers}=importTerrain(db.terrainBytes('Data\\'+name),name)
+  for(const leaf of layers.leafInfo)for(const p of leaf.layers){
+   const file=p.replace(/^\.\\/,'')
+   if(!/^Data\\Map\\[a-z0-9_ .()\\-]+\.(dds|tga)$/i.test(file)||file.split('\\').includes('..')||!db.hasTerrainTexture(file))continue
+   const key=file.toLowerCase(),entry=paths.get(key)
+   if(entry)entry.uses++
+   else paths.set(key,{name:path.win32.basename(file),file,uses:1})
+  }
+ }catch{}
+ paintCatalog=new Map([...paths.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.file.localeCompare(b.file)).map(row=>[row.file,row]))
+ return paintCatalog
+}
+const terrainTextureRefs=new Map()
 const sourcesFor=name=>mapIDs.get(('data\\'+name).toLowerCase())||[]
+let npcDefs
+function placedNpcDefinitions(){
+ if(npcDefs!==undefined)return npcDefs
+ if(!pack03)return (npcDefs=null)
+ try{npcDefs=packedNpcDefinitions(pack03.index,pack03.pack)}
+ catch(e){npcDefs=null;console.warn('NPC de Pack03: '+e.message)}
+ return npcDefs
+}
+let inventoryPromise
+async function inventoryCatalog(){
+ const file=path.join(path.dirname(tables),'BinXmlConverter','XML','ItemList','ItemList.xml')
+ return inventoryPromise??=(async()=>{
+  try{
+   if((await fs.promises.stat(file)).size>64*1024*1024)throw Error('ItemList.xml supera 64 MB.')
+   const xml=await fs.promises.readFile(file,'utf8')
+   const decode=text=>text.replace(/&(?:amp|lt|gt|quot|apos|#\d{1,7}|#x[0-9a-f]{1,6});/gi,entity=>{
+    const named={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"}
+    if(named[entity])return named[entity]
+    if(entity[1]!=='#')return entity
+    const n=entity[2]?.toLowerCase()==='x'?parseInt(entity.slice(3,-1),16):Number(entity.slice(2,-1))
+    return Number.isInteger(n)&&n>0&&n<=0x10ffff?String.fromCodePoint(n):'\uFFFD'
+   })
+   const items=new Map()
+   for(const m of xml.matchAll(/<s_dwItemID>(\d+)<\/s_dwItemID>\s*<s_szName>([^<]{0,512})<\/s_szName>\s*<s_nIcon>(-?\d+)<\/s_nIcon>/g)){
+    const id=Number(m[1])
+    if(id>0&&Number.isSafeInteger(id)&&!items.has(id))items.set(id,{id,name:decode(m[2].trim())||'Item #'+id,icon:+m[3]})
+   }
+   if(!items.size)throw Error('No se reconocieron los registros.')
+   return {items:[...items.values()],available:true}
+  }catch{return {items:[],available:false}}
+ })()
+}
 const lab=db&&workshop(db,process.env.BRIDGE_PROJECT||undefined)
 const manager=db&&kfmEditor(db,process.env.BRIDGE_PROJECT||undefined)
+// Deduplicate native work between concurrent requests and revisits to the same model.
+const mapPreviewCache=new Map(),mapPreviewPending=new Map()
+let mapPreviewBytes=0
+const mapPreviewLimit=96*1024*1024
+async function mapPreview(key,read,res){
+ if(mapPreviewCache.has(key)){
+  const resource=mapPreviewCache.get(key)
+  mapPreviewCache.delete(key);mapPreviewCache.set(key,resource)
+  res.setHeader('Server-Timing','bridge-preview;desc="hit"')
+  return resource
+ }
+ if(mapPreviewPending.has(key)){
+  res.setHeader('Server-Timing','bridge-preview;desc="shared"')
+  return mapPreviewPending.get(key)
+ }
+ res.setHeader('Server-Timing','bridge-preview;desc="miss"')
+ const pending=Promise.resolve().then(read)
+ mapPreviewPending.set(key,pending)
+ try{
+  const bytes=await pending
+  if(bytes.length<=mapPreviewLimit/4){
+   while(mapPreviewCache.size&&(mapPreviewBytes+bytes.length>mapPreviewLimit||mapPreviewCache.size>=800)){
+    const old=mapPreviewCache.keys().next().value
+    mapPreviewBytes-=mapPreviewCache.get(old).length;mapPreviewCache.delete(old)
+   }
+   mapPreviewBytes+=bytes.length;mapPreviewCache.set(key,bytes)
+  }
+  return bytes
+ }finally{mapPreviewPending.delete(key)}
+}
 const server=http.createServer(async(req,res)=>{
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
@@ -63,8 +154,27 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://127.0.0.1')
   const object=db?.items.get(url.searchParams.get('id'))
+  if(url.pathname==='/terrain-materials'&&req.method==='GET'){
+   return json({items:[...terrainPaintFiles().values()]})
+  }
+  if(url.pathname==='/terrain-material'&&req.method==='GET'){
+   const entry=terrainPaintFiles().get(url.searchParams.get('file'))
+   if(!entry||!db)return json({},404)
+   const bytes=db.terrainBytes(entry.file)
+   res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':bytes.length})
+   return res.end(bytes)
+  }
+  if(url.pathname==='/terrain-detail-texture'&&db){
+   const terrain=url.searchParams.get('terrain'),slot=url.searchParams.get('slot')
+   if(!/^\d+$/.test(terrain||'')||!/^\d+$/.test(slot||''))return json({},404)
+   const file=terrainTextureRefs.get(terrain)?.[+slot]
+   if(!file)return json({},404)
+   const bytes=db.terrainBytes(file)
+   if(bytes.length>8*1024*1024)return json({},413)
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(bytes)
+  }
   if(url.pathname==='/terrain-import'){
-   if(req.method==='GET')return json(terrains.map(([name,width,height],id)=>({id,name,width,height,sources:sourcesFor(name)})))
+   if(req.method==='GET')return json(terrains.map(([name,width,height],id)=>({id,name,width,height,sources:sourcesFor(name),sourceLabels:sourcesFor(name).map(id=>mapNames.get(id))})))
    if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
    const objects=url.searchParams.get('objects')==='1'
    const key=url.searchParams.get('id')
@@ -74,14 +184,27 @@ const server=http.createServer(async(req,res)=>{
     const result=importTerrain(db.terrainBytes('Data\\'+name),path.win32.basename(name,'.nif'),objects)
     if(result.map.width*result.map.step!==Number(width)||result.map.height*result.map.step!==Number(height))throw Error('Las dimensiones no coinciden con el catálogo.')
     try{
-     result.map.colors=sampleBase(db.terrainBytes('Data\\'+name.slice(0,-4)+'_BM.cst'),result)
+     const base=db.terrainBytes('Data\\'+name.slice(0,-4)+'_BM.cst')
+     result.map.colors=sampleBase(base,result)
+     result.basePreview=previewBase(base,result)
     }catch{result.colorWarning='No se pudo leer la capa de color base.'}
+    try{
+     const p='Data\\'+name.slice(0,-4)
+     const material=terrainMaterial(result,db.terrainBytes(p+'_AM.cst'),db.terrainBytes(p+'_SM.cst'))
+     if(material){terrainTextureRefs.set(key,material.files);result.detailPreview=material}
+    }catch{}
+    try{result.navigation=originalNavigation(result.map,db.terrainBytes('Data\\'+name.slice(0,-4)+'.emr'))}
+    catch{result.navigation=null}
+    result.terrainOriginal=name
+    if(objects)result.copyTemplates=result.placements.map((o,i)=>[i+1,o.objectId])
     if(url.searchParams.has('source')){
      const source=Number(url.searchParams.get('source'))
      if(!sourcesFor(name).includes(source))throw Error('El ID de origen no corresponde a este terreno.')
-     const npcs=referenceRows('pack03-npc'),portals=referenceRows('pack03-portales')
-     if(!npcs.length||!portals.length)throw Error('Faltan las tablas locales de Pack03. Elegí la copia sin tablas.')
-     importTables(result,source,npcs,portals)
+     const npcs=mapRows('npcs'),portals=mapRows('portals')
+     if(!npcs.length||!portals.length)throw Error('No se pudieron leer las tablas de mapas de Pack03. Elegí la copia sin tablas.')
+     const defs=placedNpcDefinitions()
+     importTables(result,source,npcs,portals,defs,db.items)
+     if(!defs)result.links.npcUnresolved=result.links.npcs
      const ref=mapReferences().maps.find(m=>m.id===source)
      if(!ref||ref.width!==Number(width)||ref.height!==Number(height)){
       result.links.warning='Las dimensiones de Pack03 difieren del NIF. Se conservan las del terreno sin reescalar posiciones. Revisá los destinos.'
@@ -97,8 +220,25 @@ const server=http.createServer(async(req,res)=>{
    for await(const chunk of req)chunks.push(chunk)
    const bytes=Buffer.concat(chunks)
    const result=importTerrain(bytes.subarray(0,split),'Terreno importado',objects)
-   if(split<size)result.map.colors=sampleBase(bytes.subarray(split),result)
+   if(split<size){
+    const base=bytes.subarray(split)
+    result.map.colors=sampleBase(base,result)
+    result.basePreview=previewBase(base,result)
+   }
    return json(result)
+  }
+  if(url.pathname==='/terrain-copy-decoration'){
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-bridge']!=='terrain')return json({},403)
+   const size=Number(req.headers['content-length'])
+   if(req.headers['content-type']!=='application/json'||!Number.isSafeInteger(size)||size<2||size>1024)return json({},413)
+   const chunks=[]
+   for await(const chunk of req)chunks.push(chunk)
+   const {terrain,objectId,x,y,z}=JSON.parse(Buffer.concat(chunks).toString())
+   if(!Number.isSafeInteger(terrain)||!db||!terrains[terrain])return json({error:'No hay terreno original seleccionado.'},404)
+   const name=terrains[terrain][0],source='Data\\'+name
+   const output=duplicateTerrainDecoration(db.terrainBytes(source),path.win32.basename(name),{objectId,x,y,z})
+   res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':output.bytes.length,'X-Bridge-Object':String(output.objectId)})
+   return res.end(output.bytes)
   }
   if(url.pathname==='/terrain'){
    if(req.method==='GET')return json({available:enabled&&available()})
@@ -155,8 +295,26 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/workshop'&&lab)return json(await lab.state(object))
   if(url.pathname==='/ping'){heartbeat=Date.now();return json({ok:true})}
   if(url.pathname==='/map-references')return json(mapReferences())
+  if(url.pathname==='/map-item-sheet'&&req.method==='GET'&&db){
+   const sheet=url.searchParams.get('sheet')
+   if(!/^(?:[1-9]|10|47|48|49)$/.test(sheet||''))return json({},404)
+   const file='Data\\Interface\\Icon\\Icon'+sheet.padStart(2,'0')+'.dds'
+   if(!db.hasTerrainTexture(file))return json({},404)
+   const bytes=db.terrainBytes(file)
+   if(bytes.length>2*1024*1024)return json({},404)
+   res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':bytes.length})
+   return res.end(bytes)
+  }
+  if(url.pathname==='/map-inventory'){
+   if(!db)return json({items:[],total:0,available:false})
+   const {items,available}=await inventoryCatalog()
+   const q=(url.searchParams.get('q')||'').trim().toLowerCase().slice(0,128)
+   const matches=items.filter(x=>(x.id+' '+x.name).toLowerCase().includes(q)&&matchesTheme(x.name,url.searchParams.get('theme')))
+   const offset=Math.min(matches.length,Math.max(0,parseInt(url.searchParams.get('offset'),10)||0))
+   return json({items:matches.slice(offset,offset+60),total:matches.length,available})
+  }
   if(url.pathname==='/environment')return json(status)
-  if(url.pathname==='/list')return json({items:db?.list||[],error:why})
+  if(url.pathname==='/list')return json({items:db?.list.filter(x=>!x.staticModel)||[],error:why})
   const id=url.searchParams.get('id')
   if(url.pathname==='/skeleton'&&object&&['Tamer','Digimon'].includes(object.group)){
    const rig=await db.preview(id,object.clips[0].id,true)
@@ -173,8 +331,49 @@ const server=http.createServer(async(req,res)=>{
    return json(nodes)
   }
   if(url.pathname==='/item'&&db?.items.has(id))return json(db.items.get(id))
+  if(url.pathname==='/map-model-texture'&&db){
+   const name=url.searchParams.get('name')||''
+   if(!object||!/^[a-z0-9_ .()-]{1,128}[.](dds|tga)$/i.test(name))return json({},404)
+   const dir=path.win32.dirname(object.nif),ext=path.win32.extname(name),stem=name.slice(0,-ext.length)
+   for(const candidate of [name,stem+(ext.toLowerCase()==='.dds'?'.tga':'.dds')]){
+    let tex
+    try{tex=db.terrainBytes(path.win32.join(dir,candidate))}catch{continue}
+    if(tex.length<18||tex.length>20*1024*1024)continue
+    const dds=tex.subarray(0,4).toString()==='DDS '
+    if(!dds&&!/\.tga$/i.test(candidate))continue
+    res.writeHead(200,{'Content-Type':'application/octet-stream','X-Bridge-Texture':dds?'dds':'tga'})
+    return res.end(tex)
+   }
+   return json({},404)
+  }
+  if(url.pathname==='/map-effect-texture'&&db){
+   const name=url.searchParams.get('name')||''
+   if(!object||object.group!=='Objeto'||!/^[a-z0-9_ .()-]{1,128}[.](dds|tga)$/i.test(name))return json({},404)
+   const resource=path.win32.join(path.win32.dirname(object.nif),name)
+   let tex
+   try{tex=db.terrainBytes(resource)}catch{return json({},404)}
+   if(tex.length>4*1024*1024)return json({},413)
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(tex)
+  }
+  if(url.pathname==='/map-effect'&&db){
+   if(!object||object.group!=='Objeto')return json({error:'Efecto local no disponible.'},404)
+   const buffer=await mapPreview('particle:'+object.id,()=>db.preview(object.id,'0',false,null,0,null,false,true),res)
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(buffer)
+  }
+  if(url.pathname==='/map-support'&&db){
+   if(!object||object.group!=='Objeto')return json({error:'Objeto de apoyo no disponible.'},404)
+   const buffer=await mapPreview('floor:'+object.id,()=>db.preview(object.id,'0',false,null,0,null,true),res)
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(buffer)
+  }
+  if(url.pathname==='/map-portal-motion'&&db){
+   if(!object||object.group!=='Objeto')return json({},404)
+   const buffer=await mapPreview('portal-motion:'+object.id,()=>db.preview(object.id,'0',false,null,0,null,false,false,true),res)
+   res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(buffer)
+  }
   if(url.pathname==='/view'&&db){
-   const buffer=await db.preview(id,url.searchParams.get('action'))
+   const action=url.searchParams.get('action')
+   const read=()=>db.preview(id,action)
+   const buffer=url.searchParams.get('map')==='1'?await mapPreview('view:'+id+':'+action,read,res):await read()
    res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end(buffer)
   }
   const file=routes[url.pathname]

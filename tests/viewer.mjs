@@ -18,7 +18,7 @@ try {
     return res
   }
   assert.equal((await (await get('/ping')).json()).ok, true)
-  assert.deepEqual(await (await get('/map-references')).json(),{maps:[],npcs:[]})
+  assert.deepEqual(await (await get('/map-references')).json(),{maps:[],npcs:[],staticAssets:[],npcAssets:[]})
   const info = await (await get('/environment')).json()
   assert.equal(info.mode, 'demo')
   assert.deepEqual(info.checks, [])

@@ -1,5 +1,6 @@
 import './projects.js'
 import {initMapEditor} from './map-editor.js'
+import {loadMapEffect} from './map-effects.js'
 import {inspectGLB} from './preflight.js'
 import {prepare,summary} from './prepare.js'
 import * as T from 'three'
@@ -96,6 +97,7 @@ function inspect(root){
 }
 function dispose(d){
  if(!d)return
+ if(d.particle){d.dispose();return}
  if(d.clay){d.root.traverse(o=>{if(o.baseMaterial)o.material=o.baseMaterial});d.clay.dispose()}
  d.mixer?.stopAllAction();scene.remove(d.root)
  const resources=new Set()
@@ -173,7 +175,7 @@ async function openGLB(buf,title,example=false){
  library=false;$('query').value='';activate(d)
  if(!example){checking=true;renderProps()}
 }
-async function nativeScene(buf,item,index){
+async function nativeScene(buf,item,index,mapPreview=false,motion=false){
  const view=new DataView(buf);let at=0
  function u(){const v=view.getUint32(at,true);at+=4;return v}
  function float(){const v=view.getFloat32(at,true);at+=4;return v}
@@ -181,7 +183,7 @@ async function nativeScene(buf,item,index){
  const count=u(),frames=u(),boneCount=u(),length=float(),root=new T.Group(),helpers=[]
  root.name=item.name
  let stride=0
- const surfaces=[],maps=[],budget={pixels:32*1024*1024}
+ const surfaces=[],maps=[],fallback=new Map(),budget={pixels:32*1024*1024}
  function bytes(){const size=u(),data=new Uint8Array(buf,at,size);at+=Math.ceil(size/4)*4;return data}
  for(let i=0;i<count;i++){
   const len=u(),name=new TextDecoder('euc-kr').decode(new Uint8Array(buf,at,len)).replaceAll('\0','');at+=len
@@ -189,7 +191,10 @@ async function nativeScene(buf,item,index){
   geom.setIndex(new T.BufferAttribute(new Uint32Array(buf,at,m),1));at+=m*4
   geom.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3))
   const textureName=new TextDecoder('euc-kr').decode(bytes()).replaceAll('\0','')
-  const blend=!!u(),threshold=u(),hasUV=u()
+  const blendFlags=u(),blend=Boolean(blendFlags&1),threshold=u(),hasUV=u()
+  const factors=[T.OneFactor,T.ZeroFactor,T.SrcColorFactor,T.OneMinusSrcColorFactor,T.DstColorFactor,T.OneMinusDstColorFactor,T.SrcAlphaFactor,T.OneMinusSrcAlphaFactor,T.DstAlphaFactor,T.OneMinusDstAlphaFactor,T.SrcAlphaSaturateFactor]
+  const src=factors[((blendFlags>>>8)&255)-1],dst=factors[((blendFlags>>>16)&255)-1]
+  const blendMode=blend&&src!==undefined&&dst!==undefined?{blending:T.CustomBlending,blendSrc:src,blendDst:dst}:{}
   if(hasUV){geom.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf,at,n*2),2));at+=8*n}
   const fmt=u()
   let map=null,problem=''
@@ -199,13 +204,30 @@ async function nativeScene(buf,item,index){
    desc.bytes=bytes()
    try{map=decode(desc,budget);map.name=textureName}catch(e){problem=e.message}
   }
+  if(!map&&hasUV&&mapPreview&&item.id&&textureName){
+   const leaf=textureName.split(/[\\/]/).pop()
+   if(/^[a-z0-9_ .()-]{1,128}[.](dds|tga)$/i.test(leaf)){
+    if(!fallback.has(leaf.toLowerCase())){
+     let external=null
+     try{
+      const r=await fetch('/map-model-texture?'+new URLSearchParams({id:item.id,name:leaf}))
+      if(r.ok){
+       external=decode({fmt:r.headers.get('X-Bridge-Texture')==='dds'?100:101,bytes:new Uint8Array(await r.arrayBuffer())},budget)
+       external.name=leaf;external.userData.bridgeExternal=true
+      }
+     }catch(e){problem=e.message}
+     fallback.set(leaf.toLowerCase(),external)
+    }
+    map=fallback.get(leaf.toLowerCase())||null
+   }
+  }
   maps.push(map)
-  const material=map&&hasUV?new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:blend,depthWrite:!blend,alphaTest:threshold?Math.max(1,threshold-1)/255:0}):new T.MeshLambertMaterial({color:0xa9c2d3,side:T.DoubleSide})
+  const material=map&&hasUV?new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:blend,...blendMode,depthWrite:!blend,alphaTest:threshold?Math.max(1,threshold-1)/255:0}):new T.MeshLambertMaterial({color:0xa9c2d3,side:T.DoubleSide})
   material.name=textureName||name
   if(textureName&&!material.map)material.userData.mapError=textureName+' · '+(problem||(!hasUV?'Faltan coordenadas UV':'Mapa base no disponible'))
   const mesh=new T.Mesh(geom,material);mesh.baseMaterial=material
   mesh.name=(item.group==='Objeto'&&count>1?String(i+1).padStart(3,'0')+' · ':'')+(name||'Malla '+(i+1));mesh.frustumCulled=false;root.add(mesh)
-  surfaces.push({geom,offset:stride});stride+=n*3
+  surfaces.push({geom,offset:stride,material,originalUV:motion&&hasUV?geom.attributes.uv.array.slice():null});stride+=n*3
  }
  if(boneCount){
   const geo=new T.BufferGeometry()
@@ -214,20 +236,57 @@ async function nativeScene(buf,item,index){
   lines.renderOrder=10;lines.frustumCulled=false;helpers.push(lines)
   surfaces.push({geom:geo,offset:stride,bone:true});stride+=boneCount*6
  }
- if(at+stride*frames*4!==buf.byteLength)throw Error('Muestreo incompleto.')
+ const strideFrame=stride+(motion?count*7:0)
+ if(at+strideFrame*frames*4!==buf.byteLength)throw Error('Muestreo incompleto.')
  const points=new Float32Array(buf,at)
  function sample(t){
   const pos=length?Math.min(frames-1,t/length*frames):0
   const f=Math.floor(pos),frac=pos-f
   for(const {geom,offset,bone} of surfaces){
-   const p=geom.attributes.position,a=p.array,l=f*stride+offset,r=Math.min(f+1,frames-1)*stride+offset
+   const p=geom.attributes.position,a=p.array,l=f*strideFrame+offset,r=Math.min(f+1,frames-1)*strideFrame+offset
    for(let i=0;i<a.length;i++)a[i]=points[l+i]+frac*(points[r+i]-points[l+i])
    p.needsUpdate=true
    if(!bone)geom.computeVertexNormals()
    geom.computeBoundingBox();geom.computeBoundingSphere()
   }
+  if(motion)for(let j=0;j<count;j++){
+   const {geom,originalUV,material}=surfaces[j],l=f*strideFrame+stride+7*j,r=Math.min(f+1,frames-1)*strideFrame+stride+7*j
+   const v=k=>points[l+k]+frac*(points[r+k]-points[l+k])
+   material.opacity=v(6)
+   if(!originalUV)continue
+   const uv=geom.attributes.uv,a=v(0),b=v(1),c=v(2),d=v(3),e=v(4),f0=v(5)
+   for(let k=0;k<originalUV.length;k+=2){
+    uv.array[k]=a*originalUV[k]+b*originalUV[k+1]+c
+    uv.array[k+1]=d*originalUV[k]+e*originalUV[k+1]+f0
+   }
+   uv.needsUpdate=true
+  }
  }
  sample(0)
+ if(mapPreview){
+  // Keep a static pose. Views into the reader response would retain every animation frame.
+  const textures=new Set()
+  for(const mesh of root.children){
+   const g=mesh.geometry
+   if(g.index)g.setIndex(g.index.clone())
+   if(g.attributes.uv)g.setAttribute('uv',g.attributes.uv.clone())
+   const map=mesh.material.map
+   if(!map||textures.has(map))continue
+   textures.add(map)
+   const {data,width,height}=map.image
+   const stride=Math.ceil(Math.max(width,height)/512)
+   if(stride<=1)continue
+   const w=Math.ceil(width/stride),h=Math.ceil(height/stride)
+   const pixels=new Uint8Array(w*h*4)
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const from=(y*width+x)*stride*4,to=(y*w+x)*4
+    for(let k=0;k<4;k++)pixels[to+k]=data[from+k]
+   }
+   map.image={data:pixels,width:w,height:h};map.needsUpdate=true
+  }
+  const actor=item.group!=='Objeto'||motion
+  return {root,item,portalMotion:motion&&frames>1,...(actor&&frames>1&&length>0&&buf.byteLength<=(motion?12:6)*1024*1024?{sample,length}:{})}
+ }
  return {digest:await sceneDigest(buf),item,root,title:item.name,index,clips:item.clips,helpers,sample,length,boneCount,frames}
 }
 const isObject=item=>item?.group==='Objeto'
@@ -746,15 +805,16 @@ function tick(now){
  controls.update();if(boxHelper.visible)boxHelper.update()
  drawAxis();renderer.render(scene,camera);requestAnimationFrame(tick)
 }
-initMapEditor(()=>db.filter(x=>isObject(x)||x.group==='Npc'),pauseReview,async item=>{
+initMapEditor(()=>db,pauseReview,async (item,support=false,effect=false,preferred,portalMotion=false)=>{
+ if(effect)return loadMapEffect(item)
  let action='0'
- if(!isObject(item)){
+ if(!isObject(item)&&!item.staticModel){
   const details=await fetch('/item?id='+encodeURIComponent(item.id)).then(r=>r.json())
-  action=(details.clips.find(c=>c.id==='901101')||details.clips[0]).id
+  action=(details.clips.find(c=>c.id===(preferred||'901101'))||details.clips.find(c=>c.id==='901101')||details.clips[0]).id
  }
- const response=await fetch('/view?'+new URLSearchParams({id:item.id,action}))
+ const response=await fetch((support?'/map-support?':portalMotion?'/map-portal-motion?':'/view?')+new URLSearchParams({id:item.id,action,map:'1'}))
  if(!response.ok)throw Error('Objeto no disponible')
- return nativeScene(await response.arrayBuffer(),{...item,clips:[]},0)
+ return nativeScene(await response.arrayBuffer(),{...item,clips:[]},0,true,portalMotion)
 },dispose)
 icons();requestAnimationFrame(tick)
 let environment

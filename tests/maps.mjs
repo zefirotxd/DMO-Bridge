@@ -1,7 +1,7 @@
 import {placement,checkCsp} from '../terrain-objects.mjs'
 import {validateTerrain} from '../terrain.mjs'
 import assert from 'node:assert/strict'
-import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,surface,tint} from '../web/map-model.js'
+import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,surface,tint,addReturn,portalAt,canStand,crossPortal,valleyMap} from '../web/map-model.js'
 {
  const m=emptyMap()
  m.id=904
@@ -75,6 +75,56 @@ import {emptyMap,readMap,addPoint,analyze,location,resurrectionTSV,sculpt,reuse,
  assert.throws(()=>checkCsp(csp.subarray(0,53)),/CSP/)
  csp.writeFloatLE(NaN,22)
  assert.throws(()=>checkCsp(csp),/CSP/)
+}
+{
+ const m={...emptyMap(),width:128,height:128,step:1500,id:904}
+ addPoint(m,'spawn',4,4)
+ const entry=addPoint(m,'portal',8,6)
+ entry.nif='Portal.nif'
+ const check=analyze(m)
+ assert.throws(()=>addReturn(m,entry,4,4,check),/libre/)
+ const other=addReturn(m,entry,118,115,check)
+ assert.equal(other.nif,entry.nif)
+ assert.equal(validateTerrain(m,250).w,192000)
+ for(const [from,to] of [[entry,other],[other,entry]]){
+  const arrival=crossPortal(m,from,check.blocked)
+  const p=location(m,to)
+  assert.equal(portalAt(m,p.x,p.y),to)
+  assert.equal(portalAt(m,arrival.x,arrival.y),null)
+  assert.ok(Math.hypot(arrival.x-p.x,arrival.y-p.y)>to.srcRadius+from.destRadius)
+ }
+ assert.throws(()=>crossPortal(m,{...entry,ref:8},check.blocked),/externo/)
+ const mask=new Uint8Array(1920*1920/8)
+ const bit=Math.floor(entry.destY/100)*1920+Math.floor(entry.destX/100)
+ mask[bit>>3]|=1<<(bit&7)
+ assert.throws(()=>crossPortal(m,entry,check.blocked,mask),/bloqueada/)
+ assert.equal(canStand(m,check.blocked,mask,-1,0),false)
+ assert.equal(canStand(m,check.blocked,null,192000,0),false)
+ assert.equal(canStand(m,check.blocked,mask,0,0),true)
+}
+{
+ const m=valleyMap([],{maps:new Map([[904,{}]])})
+ assert.equal(m.id,905)
+ assert.equal(m.width*m.step,192000)
+ assert.equal(m.colors.length,128*128)
+ assert.equal(m.items.filter(o=>o.kind==='portal').length,4)
+ assert.deepEqual(analyze(m).issues,[])
+ const complete=valleyMap([{group:'Objeto',portal:true,nif:'gate.nif'},{group:'Objeto',name:'1500_Tree_01',nif:'tree.nif'}])
+ assert.equal(validateTerrain(complete,250).tables.portals.size,4)
+}
+{
+ const m=emptyMap();m.id=904
+ addPoint(m,'spawn',1,1)
+ const a=addPoint(m,'portal',4,4),b=addPoint(m,'portal',16,13)
+ Object.assign(a,{nif:'PortalA.nif',srcRadius:700,destRadius:450})
+ Object.assign(b,{nif:'PortalB.nif',srcRadius:1200,destRadius:600})
+ const check=analyze(m)
+ assert.equal(addReturn(m,a,b.x,b.y,check,b),b)
+ assert.equal(m.items.length,3)
+ assert.equal(a.ref,904);assert.equal(b.ref,904)
+ assert.ok(a.destX>12000&&b.destX<9000)
+ assert.equal(b.nif,'PortalB.nif');assert.equal(b.srcRadius,1200)
+ assert.throws(()=>addReturn(m,a,a.x,a.y,check,a),/distintos/)
 }
 const map=emptyMap()
 assert.deepEqual(analyze(map).terrain.levels.map(l=>l.level),[1,2,3])

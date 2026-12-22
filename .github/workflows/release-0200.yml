@@ -1,0 +1,30 @@
+name: Publicar versión preliminar
+on:
+  push:
+    tags:
+      - v0.20.0
+permissions:
+  contents: write
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.1'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run test:maps
+      - run: npm run package:win
+      - name: Publicar ZIP y su huella
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v0.20.0 dist/DMO-Bridge-0.20.0-win-x64.zip dist/DMO-Bridge-0.20.0-win-x64.zip.sha256 --verify-tag --prerelease --title "DMO Bridge 0.20.0 · Recorrer y editar mapas" --notes "Vista previa de recursos, modo Recorrer, pintura de terreno y bloqueos, población de objetos y lectura local de paquetes compatibles. No incluye datos del juego ni mapas privados. La instalación en DMO de mapas nuevos sigue sin validarse."

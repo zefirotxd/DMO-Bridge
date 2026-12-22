@@ -29,7 +29,7 @@ export function importTerrain(bytes,name,includeObjects=false){
  u32()
  const strings=Array.from({length:names},label)
  take(u32()*4)
- const blocks=new Map(),layers=[]
+ const blocks=new Map(),layers=[],leafInfo=[],objectBlocks=new Map()
  for(let i=0;i<count;i++){
   const length=bytes.readUInt32LE(sizes+4*i),at=take(length)
   const type=types[bytes.readUInt16LE(indexes+2*i)]
@@ -37,9 +37,20 @@ export function importTerrain(bytes,name,includeObjects=false){
   if(type!=='NiBinaryExtraData')continue
   if(length<8)fail()
   const key=strings[bytes.readUInt32LE(at)]
+  if(includeObjects&&/^_5(?:_\d+)+_(?:object|data)$/.test(key)){
+   if(objectBlocks.has(key))objectBlocks.set(key,null)
+   else if(bytes.readUInt32LE(at+4)===length-8)objectBlocks.set(key,{at,length,sizeAt:sizes+4*i})
+  }
   if(includeObjects&&/^_5(?:_\d+)+_object$/.test(key)){
    if(bytes.readUInt32LE(at+4)!==length-8)fail()
    layers.push(bytes.subarray(at+8,at+length))
+  }
+  if(/^_5(?:_\d+)+_data$/.test(key)&&length>=1344&&bytes.readUInt32LE(at+4)===length-8){
+   const off=at+8,verts=bytes.readUInt32LE(off+8)
+   if(length===8+1336+4*verts){
+    const layers=Array.from({length:5},(_,j)=>bytes.toString('latin1',off+28+260*j,off+28+260*(j+1)).split('\0',1)[0])
+    leafInfo.push({x:bytes.readFloatLE(off),y:bytes.readFloatLE(off+4),layers})
+   }
   }
   if(key!=='RootInfo'&&key!=='FieldExtra'&&key!=='PathExtra')continue
   if(blocks.has(key)||bytes.readUInt32LE(at+4)!==length-8)fail()
@@ -82,14 +93,14 @@ export function importTerrain(bytes,name,includeObjects=false){
    const u=X/map.step,v=Y/map.step,x=Math.floor(u),y=Math.floor(v)
    if(x<0||y<0||x>=map.width||y>=map.height){stats.outside++;continue}
    if(map.items.length>=8192)throw Error('Más de 8192 objetos. Importá solo el relieve.')
-   const isPortal=!!(record.readUInt32LE(340)&0x400)
+   const flags=record.readUInt32LE(340),isPortal=!!(flags&0x400)
    const start=record.length-32
    const portal=isPortal&&start>=368?[record.readUInt32LE(start),record.readUInt32LE(start+4),...Array.from({length:6},(_,i)=>record.readFloatLE(start+8+4*i))]:null
    const whole=(n,max=2147483647)=>Number.isFinite(n)&&n>=0&&n<=max?Math.round(n):0
    const link=isPortal?{kind:'portal',ref:whole(portal?.[1]),srcRadius:whole(portal?.[4],1000000)||500,
     destX:whole(portal?.[5]),destY:whole(portal?.[6]),destRadius:whole(portal?.[7],1000000)||500}:{kind:'prop',ref:0,destX:0,destY:0}
    placements.push({nif,objectId:id,portal,values:[...rotation,X,Y,Z,scale],groups:record.readUInt32LE(348)})
-   map.items.push({...link,id:map.items.length+1,x,y,w:1,h:1,solid:false,nif,
+   map.items.push({...link,...(!isPortal&&(flags&0x20800)?{basePick:true}:{}),...(!isPortal&&(flags&0x10000000)?{mapEffect:true}:{}),...(!isPortal&&(flags&0x140002)?{mapMotion:true}:{}),id:map.items.length+1,x,y,w:1,h:1,solid:false,nif,
     dx:u-x-.5,dy:v-y-.5,z:Math.round(Z-surface(map,u,v)),yaw:0,scale,rotation})
   }
  }
@@ -116,6 +127,104 @@ export function importTerrain(bytes,name,includeObjects=false){
   }
  }
  const result={map:readMap(map),stride,stats,side:info.readUInt32LE(32),ppg:info.readUInt32LE(572)}
+ Object.defineProperty(result,'objectBlocks',{value:objectBlocks})
  Object.defineProperty(result,'placements',{value:placements})
+ Object.defineProperty(result,'layers',{value:{
+  leafInfo,grid:step,repeat:info.readFloatLE(568),alphaPPG:info.readUInt32LE(576),shadowPPG:info.readUInt32LE(580)
+ }})
  return result
+}
+
+
+// Write a copy of the NIF with a single plain decorative object appended to
+// an existing leaf. Never rewrite the pack or regenerate terrain/navigation.
+export function duplicateTerrainDecoration(bytes,name,options){
+ return duplicateTerrainInstance(bytes,name,options)
+}
+export function duplicateTerrainPortal(bytes,name,options){
+ const {portalId,destMap,destX,destY,srcRadius,destRadius}=options
+ if(![portalId,destMap,destX,destY,srcRadius,destRadius].every(Number.isSafeInteger)||portalId<=0||portalId>0xffffffff||destMap<=0||destMap>0xffffffff||destX<0||destY<0||destX>1000000||destY>1000000||
+    ![srcRadius,destRadius].every(x=>x>=100&&x<=2000))throw Error('Enlace de portal inválido.')
+ return duplicateTerrainInstance(bytes,name,options,true)
+}
+function duplicateTerrainInstance(bytes,name,{objectId,x,y,z,portalId,destMap,destX,destY,srcRadius,destRadius},portal=false){
+ if(![x,y,z].every(Number.isFinite)||!Number.isSafeInteger(objectId)||objectId<=0)throw Error('Objeto o coordenadas inválidos.')
+ const before=importTerrain(bytes,name,true)
+ const {side,map,objectBlocks}=before
+ const boxes=[map.width*map.step/side,map.height*map.step/side]
+ const reject=()=>{throw Error('Esta copia solo admite objetos decorativos simples dentro de un solo sector.') }
+ if(!boxes.every(v=>v>0)||x<0||y<0||x>=map.width*map.step||y>=map.height*map.step||Math.abs(z)>900000)reject()
+ let maxId=0,source=null
+ const ids=new Set(),counts=new Map()
+ for(const [key,block] of objectBlocks)if(block&&key.endsWith('_object')){
+  let count=0,valid=true,template
+  const found=[]
+  for(let p=block.at+8;p<block.at+block.length;){
+   if(p+12>block.at+block.length){valid=false;break}
+   const type=bytes.readUInt32LE(p),len=bytes.readUInt32LE(p+4),id=bytes.readUInt32LE(p+8)
+   if(p+len>block.at+block.length||(type===101?len!==12:type!==100||len<368)){valid=false;break}
+   if(type===100){
+    found.push(id)
+    if(id===objectId)template=bytes.subarray(p,p+len)
+   }
+   maxId=Math.max(maxId,id);p+=len;count++
+  }
+  // Older sectors can contain unknown records. Preserve them verbatim and
+  // never use them as templates or insertion targets.
+  if(!valid)continue
+  for(const id of found){if(ids.has(id))reject();ids.add(id)}
+  if(template)source=template
+  counts.set(key,count)
+ }
+ // Allow only flags that do not create portals, collision, scripts, or children.
+
+ if(!source||source.length!==(portal?400:368)||source.readUInt32LE(348)||source.readUInt32LE(352)||maxId>=0x7ffffffe)reject()
+ const flags=source.readUInt32LE(340)
+ if(portal?!(flags&0x400)||Boolean(flags&~0x100047bb):Boolean(flags&~0x3bb))reject()
+ const clone=Buffer.from(source)
+ let id=maxId+1
+ for(;;id++){
+  if(id>=0x7fffffff)reject()
+  clone.writeUInt32LE(id,8)
+  // Also guard against references hidden in untouched, unsupported sectors.
+  if(bytes.indexOf(clone.subarray(8,12))===-1)break
+ }
+ const shift=[x-source.readFloatLE(308),y-source.readFloatLE(312)]
+ clone.writeUInt32LE(id,8)
+ for(const [i,value] of [x,y,z].entries())clone.writeFloatLE(value,308+4*i)
+ const bounds=[324,328,332,336].map((at,i)=>{
+  const v=source.readFloatLE(at)+shift[i%2]
+  if(!Number.isFinite(v))reject()
+  clone.writeFloatLE(v,at)
+  return v
+ })
+ if(bounds[0]>bounds[2]||bounds[1]>bounds[3])reject()
+ let target=null
+ for(const [key,meta] of objectBlocks)if(meta&&key.endsWith('_data')){
+  const left=bytes.readFloatLE(meta.at+8),top=bytes.readFloatLE(meta.at+12)
+  if(bounds[0]<left||bounds[1]<top||bounds[2]>=left+boxes[0]||bounds[3]>=top+boxes[1]||
+     x<left||y<top||x>=left+boxes[0]||y>=top+boxes[1])continue
+  const objKey=key.replace(/_data$/,'_object'),block=objectBlocks.get(objKey),count=counts.get(objKey)
+  if(!block||count===undefined||bytes.readUInt32LE(meta.at+32)!==count||target)reject()
+  target={block,meta,count}
+ }
+ if(!target)reject()
+ if(portal){
+  const at=clone.length-32
+  clone.writeUInt32LE(portalId,at);clone.writeUInt32LE(destMap,at+4)
+  for(const [i,v] of [x,y,srcRadius,destX,destY,destRadius].entries())clone.writeFloatLE(v,at+8+i*4)
+ }
+ const {block,meta,count}=target
+ const base=Buffer.from(bytes),end=block.at+block.length
+ base.writeUInt32LE(block.length+clone.length,block.sizeAt)
+ base.writeUInt32LE(block.length-8+clone.length,block.at+4)
+ base.writeUInt32LE(count+1,meta.at+32)
+ const copy=Buffer.concat([base.subarray(0,end),clone,base.subarray(end)])
+ const after=importTerrain(copy,name,true)
+ const placed=after.placements.find(o=>o.objectId===id)
+ if(after.placements.length!==before.placements.length+1||!placed||placed.values.slice(9,12).some((v,i)=>v!==Math.fround([x,y,z][i])))
+  throw Error('No se pudo verificar la copia. El original quedó intacto.')
+ if(portal&&!placed.portal?.every((v,i)=>v===[portalId,destMap,x,y,srcRadius,destX,destY,destRadius][i]))
+  throw Error('El portal no se pudo volver a leer.')
+ return {bytes:copy,objectId:id,nif:placed.nif,position:placed.values.slice(9,12),portal:placed.portal}
 }

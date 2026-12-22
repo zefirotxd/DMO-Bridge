@@ -11,6 +11,8 @@
 #include "NiTriBasedGeom.h"
 #include "NiCollision.h"
 #include "NiCollisionData.h"
+#include "NiTextureTransform.h"
+#include "NiMaterialProperty.h"
 #include <windows.h>
 #include <cstdio>
 #include <vector>
@@ -90,10 +92,17 @@ struct Surface {
 };
 static vector<Surface> surfaces;
 static set<NiAVObject*> bones;
-static void collect(NiAVObject*o,NiAVObject*root,bool part,bool baseOnly){
- if(!o||o->GetAppCulled())return;
+static NiAVObject* supportBranch(NiAVObject* o){
+ if(!o)return nullptr;
+ if(o->GetAppCulled()&&o->GetName()&&!_strnicmp(o->GetName(),"tbp",3))return o;
+ if(auto n=NiDynamicCast(NiNode,o))for(unsigned i=0;i<n->GetArrayCount();i++)
+  if(auto hit=supportBranch(n->GetAt(i)))return hit;
+ return nullptr;
+}
+static void collect(NiAVObject*o,NiAVObject*root,bool part,bool baseOnly,bool hidden=false){
+ if(!o||(!hidden&&o->GetAppCulled()))return;
  if(auto n=NiDynamicCast(NiNode,o)){
-  for(unsigned i=0;i<n->GetArrayCount();i++)collect(n->GetAt(i),root,part,baseOnly);
+  for(unsigned i=0;i<n->GetArrayCount();i++)collect(n->GetAt(i),root,part,baseOnly,hidden);
  }
  auto g=NiDynamicCast(NiTriBasedGeom,o);
  if(!g||!g->GetVertices()||!g->GetVertexCount())return;
@@ -124,7 +133,81 @@ static void pose(NiAVObject*o,float t){
  if(auto n=NiDynamicCast(NiNode,o))for(unsigned j=0;j<n->GetArrayCount();j++)pose(n->GetAt(j),t);
 }
 #include "rig.h"
+static void findParticles(NiAVObject* root, vector<NiParticleSystem*>& systems){
+ if(!root||root->GetAppCulled())return;
+ if(auto p=NiDynamicCast(NiParticleSystem,root))systems.push_back(p);
+ if(auto n=NiDynamicCast(NiNode,root))for(unsigned i=0;i<n->GetArrayCount();i++)findParticles(n->GetAt(i),systems);
+}
+static void particleFrames(NiAVObject* root){
+ vector<NiParticleSystem*> systems;
+ findParticles(root,systems);
+ if(systems.empty()||systems.size()>24)exit(8);
+ unsigned max=0;
+ for(auto p:systems)max+=p->GetMaxNumParticles();
+ if(max>5000)exit(9);
+ constexpr unsigned fps=20,frames=121;
+ NiParticleSystem::SetParallelUpdateEnabled(false);
+ for(auto p:systems)p->ResetParticleSystem();
+ NiTimeController::StartAnimations(root,0.0f);
+ put(0x31584650);put(systems.size());put(frames);put(fps);
+ for(auto p:systems){
+  label(p->GetName());
+  auto prop=NiDynamicCast(NiTexturingProperty,inherited(p,NiTexturingProperty::GetType()));
+  auto alpha=NiDynamicCast(NiAlphaProperty,inherited(p,NiAlphaProperty::GetType()));
+  auto base=prop?prop->GetBaseMap():nullptr;
+  auto tex=base?NiDynamicCast(NiSourceTexture,base->GetTexture()):nullptr;
+  const char* file=tex?tex->GetFilename():nullptr;
+  label(file?file:"");
+  put(p->GetMaxNumParticles());
+  put(alpha&&alpha->GetAlphaBlending()?static_cast<unsigned>(alpha->GetSrcBlendMode())+1:0);
+  put(alpha&&alpha->GetAlphaBlending()?static_cast<unsigned>(alpha->GetDestBlendMode())+1:0);
+ }
+ for(unsigned i=0;i<frames;i++){
+  const float t=static_cast<float>(i)/fps;
+  root->Update(t);
+  for(auto p:systems){
+   const auto d=NiDynamicCast(NiPSysData,p->GetModelData());
+   const unsigned n=p->GetNumParticles();
+   if(!d||n>p->GetMaxNumParticles())exit(11);
+   auto vertices=p->GetVertices();auto colors=p->GetColors();
+   auto radii=d->GetRadii();auto sizes=d->GetSizes();auto angles=d->GetRotationAngles();
+   put(n);
+   for(unsigned j=0;j<n;j++){
+    point(p->GetWorldSpace()?vertices[j]:p->GetWorldTransform()*vertices[j]);
+    scalar((radii?radii[j]:1.0f)*(sizes?sizes[j]:1.0f)*(p->GetWorldSpace()?1.0f:p->GetWorldScale()));
+    if(colors){scalar(colors[j].r);scalar(colors[j].g);scalar(colors[j].b);scalar(colors[j].a);}
+    else{scalar(1);scalar(1);scalar(1);scalar(1);}
+    scalar(angles?angles[j]:0);
+   }
+  }
+ }
+}
+static float motionTime(NiAVObject* root){
+ if(!root)return 0.0f;
+ float seconds=0;
+ for(auto c=root->GetControllers();c;c=c->GetNext()){
+  const float speed=fabs(c->GetFrequency());
+  if(speed>0.0001f){
+   const float t=(c->GetEndKeyTime()-c->GetBeginKeyTime())/speed;
+   if(isfinite(t)&&t>0&&t<90.0f)seconds=max(seconds,t);
+  }
+ }
+ if(auto n=NiDynamicCast(NiNode,root))for(unsigned i=0;i<n->GetArrayCount();i++)seconds=max(seconds,motionTime(n->GetAt(i)));
+ return seconds;
+}
+static void textureMotion(NiTriBasedGeom* mesh){
+ auto p=NiDynamicCast(NiTexturingProperty,inherited(mesh,NiTexturingProperty::GetType()));
+ auto map=p?p->GetBaseMap():nullptr;
+ auto t=map?map->GetTextureTransform():nullptr;
+ auto m=t?t->GetMatrix():nullptr;
+ for(unsigned y=0;y<2;y++)for(unsigned x=0;x<3;x++)scalar(m?m->GetEntry(y,x):(x==y?1.0f:0.0f));
+ auto material=NiDynamicCast(NiMaterialProperty,inherited(mesh,NiMaterialProperty::GetType()));
+ scalar(material?material->GetAlpha():1.0f);
+}
 static void run(int argc,char**argv){
+ bool motion=argc>3&&!strcmp(argv[argc-1],"--motion");if(motion)--argc;
+ bool particles=argc>3&&!strcmp(argv[argc-1],"--particles");if(particles)--argc;
+ bool support=argc>3&&!strcmp(argv[argc-1],"--support");if(support)--argc;
  bool layout=argc>3&&!strcmp(argv[argc-1],"--layout");if(layout)--argc;
  bool clipMode=argc>3&&!strcmp(argv[argc-1],"--clip");
  bool makeRig=clipMode||(argc>3&&!strcmp(argv[argc-1],"--rig"));if(makeRig)--argc;
@@ -148,7 +231,9 @@ static void run(int argc,char**argv){
   if(!object.Load(argv[1])||!object.GetObjectCount())exit(5);
   root=NiDynamicCast(NiAVObject,object.GetObjectAt(0));if(!root)exit(5);
  }
- collect(root,root,false,argc>3);
+ if(particles){particleFrames(root);return;}
+ auto floor=support?supportBranch(root):nullptr;
+ collect(floor?floor:root,root,false,argc>3,floor!=nullptr);
  vector<unsigned> origins(surfaces.size(),0);
  NiStream pieces[5];
  for(int i=3;i<argc&&i<8;i++){
@@ -164,6 +249,7 @@ static void run(int argc,char**argv){
   if(!actor||!actor->GetSequence(target))exit(24);
   duration=1.5f+(float)atof(getenv("BRIDGE_LENGTH"));
  }
+ if(motion&&!id){duration=motionTime(root);if(duration>0)NiTimeController::StartAnimations(root,0.0f);}
  unsigned n=duration>0?min(121u,1u+(unsigned)ceil(duration*24)):1;
  size_t points=bones.size()*2;
  for(auto&s:surfaces)points+=s.world.size();
@@ -181,7 +267,9 @@ static void run(int argc,char**argv){
  put(0x324f4d44);put(surfaces.size());put(n);put(bones.size());scalar(duration);
  for(auto&s:surfaces){
   label(s.mesh->GetName());put(s.world.size());put(s.indices.size());
-  fwrite(s.indices.data(),4,s.indices.size(),stdout);material(s.mesh);
+  fwrite(s.indices.data(),4,s.indices.size(),stdout);
+  if(support){put(0);put(0);put(0);put(0);put(0xffffffff);}
+  else material(s.mesh);
  }
  for(unsigned j=0;j<n;j++){
   float t=n==1?0:duration*j/n;
@@ -190,9 +278,10 @@ static void run(int argc,char**argv){
    switched=true;
   }
   if(actor)actor->Update(t);
-  pose(root,t);
+  if(motion)root->Update(t);else pose(root,t);
   for(auto&s:surfaces){s.sample();for(auto&p:s.world)point(p);}
   for(auto b:bones){point(b->GetWorldTranslate());point(b->GetParent()?b->GetParent()->GetWorldTranslate():b->GetWorldTranslate());}
+  if(motion)for(auto&s:surfaces)textureMotion(s.mesh);
  }
  if(target&&(!switched||actor->GetCurAnimation()!=target))exit(24);
  if(actor)NiDelete actor;

@@ -24,7 +24,9 @@ static void material(NiTriBasedGeom* g){
  auto tex=base?NiDynamicCast(NiSourceTexture,base->GetTexture()):nullptr;
  const char* name=tex?tex->GetFilename():nullptr;
  label(name?name:"");
- put(alpha&&alpha->GetAlphaBlending());put(alpha&&alpha->GetAlphaTesting()?alpha->GetTestRef()+1:0);
+ const bool blend=alpha&&alpha->GetAlphaBlending();
+ put(blend?(1U|((static_cast<unsigned>(alpha->GetSrcBlendMode())+1)<<8)|((static_cast<unsigned>(alpha->GetDestBlendMode())+1)<<16)):0U);
+ put(alpha&&alpha->GetAlphaTesting()?alpha->GetTestRef()+1:0);
  unsigned set=base?base->GetTextureIndex():0;
  auto uv=set<g->GetTextureSets()?g->GetTextureSet(set):nullptr;
  put(uv?1:0);

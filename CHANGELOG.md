@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 0.20.0 · Recorrer y editar mapas
+
+- Modo Recorrer con cámara orbital, controles WASD y Agumon como compañero cuando se dispone de los recursos locales.
+- Vista previa automática de objetos, NPC, iconos, materiales y efectos compatibles; opción de ampliar la vista.
+- Pinceles para pintar texturas de terreno y zonas de bloqueo, repetición de pisos, población de objetos sin superponerlos y atajos de edición.
+- Lectura local de archivos HF/PF compatibles, capas de terreno, portales y animaciones, sin incluir datos del juego.
+- Versión preliminar: no incluye mapas privados, partidas, paquetes, SDK ni adaptadores privados. No implica validación de exportaciones dentro de DMO.
+
 ## 0.19.0 · Escultura de terreno, NPC y portales
 
 - Pinceles 3D para elevar, hundir, suavizar, nivelar y pintar el color base del terreno.

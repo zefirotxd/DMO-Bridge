@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import {chromium} from 'playwright-core'
+const child=spawn(process.execPath,['server.mjs'],{windowsHide:true,env:{...process.env,BRIDGE_PORT:'0'}})
+let browser
+try{
+ const [line]=await once(child.stdout,'data',{signal:AbortSignal.timeout(15000)})
+ const url=line.toString().trim()
+ const sheet=await fetch(url+'/map-item-sheet?sheet=9')
+ assert.equal(sheet.status,200)
+ assert.equal(new Uint8Array(await sheet.arrayBuffer()).slice(0,4).join(','),'68,68,83,32')
+ browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ const page=await browser.newPage({viewport:{width:1440,height:960}})
+ page.setDefaultTimeout(45000)
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto(url)
+ await page.click('#mapsEditor')
+ await page.click('#resourcePanel summary')
+ const start=await page.innerText('#mapCount')
+ const preview=async(kind,query,id,expected)=>{
+  await page.selectOption('#resourceKind',kind)
+  await page.fill('#resourceQuery',query)
+  await page.waitForFunction(name=>[...document.querySelector('#resourceResults').options].some(o=>o.textContent.includes(name)),query)
+  await page.waitForFunction(id=>document.getElementById('resourceModelPreview').dataset.resource===id,id)
+  assert.match(await page.innerText('#resourcePreviewInfo'),expected)
+ }
+ await preview('npc','Bokomon','90005',/Modelo|Animación/)
+ assert.equal(await page.locator('#resourcePreviewPanel').isVisible(),true)
+ const previewCanvas=page.locator('#resourceModelPreview'),small=await previewCanvas.boundingBox()
+ await page.getByRole('button',{name:'Ampliar',exact:true}).click()
+ await page.locator('#resourcePreviewLarge').waitFor({state:'visible'})
+ assert.ok((await previewCanvas.boundingBox()).width>small.width*1.5)
+ assert.equal(await previewCanvas.getAttribute('data-resource'),'90005')
+ await page.keyboard.press('Escape')
+ await page.locator('#resourcePreviewLarge').waitFor({state:'hidden'})
+ assert.equal(await previewCanvas.getAttribute('data-resource'),'90005')
+ assert.equal(await page.locator('#mapDialog').isVisible(),true)
+ await page.getByRole('button',{name:'Ocultar vista previa'}).click()
+ assert.equal(await page.locator('#resourcePreviewPanel').isVisible(),false)
+ await page.getByRole('button',{name:'Mostrar vista previa'}).click()
+ await page.waitForFunction(()=>document.getElementById('resourceModelPreview').dataset.resource==='90005')
+ await preview('effect','DT_smoke_black','10494',/Partículas/)
+ await page.selectOption('#resourceKind','inventory')
+ await page.fill('#resourceQuery','DigiEgg (for return) Event')
+ await page.waitForFunction(()=>document.querySelector('#resourceResults').options[0]?.textContent.includes('#10 '))
+ await page.waitForFunction(()=>document.getElementById('resourceIcon').dataset.item==='10')
+ assert.equal(await page.locator('#resourcePlace').isDisabled(),true)
+ assert.equal(await page.innerText('#mapCount'),start)
+ await page.selectOption('#brushMode','texture')
+ await page.fill('#terrainPaintSearch','asfalto')
+ await page.waitForFunction(()=>document.querySelector('#terrainPaintGallery .paintTile canvas')?.getContext('2d').getImageData(10,10,1,1).data[3]>0)
+ assert.equal(await page.innerText('#mapCount'),start)
+ assert.deepEqual(errors,[])
+ console.log('Vista previa de NPC, partículas e ícono de ítem; miniaturas para buscar asfalto sin modificar el mapa.')
+}finally{await browser?.close();child.kill()}

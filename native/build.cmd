@@ -12,4 +12,6 @@ if errorlevel 1 exit /b 1
 cl /nologo /EHsc /O2 /MD /DNIRELEASE /I"%GB%\GB_Include" kf.cpp /link /LIBPATH:"%GB%\GB_Lib\ReleaseLib" NiCollision.lib NiParticle.lib NiAnimation.lib NiMain.lib NiSystem.lib winmm.lib user32.lib /OUT:kf.exe
 if errorlevel 1 exit /b 1
 cl /nologo /EHsc /O2 /MD /DNIRELEASE /I"%GB%\GB_Include" kfm.cpp /link /LIBPATH:"%GB%\GB_Lib\ReleaseLib" NiCollision.lib NiParticle.lib NiAnimation.lib NiMain.lib NiSystem.lib winmm.lib user32.lib /OUT:kfm.exe
+if errorlevel 1 exit /b 1
+cl /nologo /EHsc /O2 /MD /DNIRELEASE /I"%GB%\GB_Include" terrain-stream.cpp /link /LIBPATH:"%GB%\GB_Lib\ReleaseLib" NiCollision.lib NiParticle.lib NiAnimation.lib NiMain.lib NiSystem.lib winmm.lib user32.lib /OUT:terrain-stream.exe
 exit /b %errorlevel%

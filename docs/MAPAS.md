@@ -142,3 +142,11 @@ En **Esculpir en 3D**, elegí Elevar, Hundir, Suavizar o Nivelar hacia altura. A
 **Guardar plano** conserva las alturas por vértice en el JSON. Las versiones anteriores pueden ignorar ese campo. **Traer relieve** reemplaza las alturas desde otro JSON con las mismas dimensiones y paso. **Traer elementos** agrega los elementos excepto la aparición, renumera identificadores y adapta los portales internos al nuevo ID. Requiere el mismo paso y posiciones que quepan en el destino. Revisá los avisos de superposición después de importar. **Duplicar elemento** copia las propiedades de la selección.
 
 La exportación de relieve local requiere BridgeRelief.exe y GroundRelief.exe. El primero escribe las alturas en las cuatro hojas y verifica los vértices al abrir. El segundo usa una malla de navegación triangulada y calcula el EMR. Se rechazan saltos entre vértices vecinos mayores al paso como límite preventivo de esta herramienta. El diagnóstico 2D no verifica pendientes ni garantiza tránsito en el cliente. Faltan la pintura de texturas de detalle y la integración de las tablas globales con el servidor.
+
+## Copia experimental de un mapa original
+
+1. En **Mapas**, abrí un terreno del paquete con **Incluir objetos 3D** activado.
+2. Seleccioná un objeto decorativo existente, tocá **Duplicar elemento** y mové la copia. El primer guardado no admite otros cambios simultáneos ni objetos con colisión de navegación, portales o scripts.
+3. Tocá **Descargar copia NIF**. Se descarga un archivo aparte. No cambia Pack01, el archivo de navegación EMR, ni las tablas de NPC o portales. Conservá **Guardar plano** para el resto de las ediciones.
+
+La copia todavía no se instala ni se comprueba dentro del cliente de DMO. El editor no ofrece sobrescribir el original.
